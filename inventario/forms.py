@@ -1,8 +1,33 @@
 from django import forms
-
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
+from django.utils.text import slugify
 
-from .models import Ambiente, Equipamento, Manutencao
+from .models import (
+    Ambiente, CategoriaPersonalizada, Chamado, Equipamento, Manutencao, Perfil, catalogo_categorias,
+    proxima_cor_categoria,
+)
+
+User = get_user_model()
+
+
+class UsuarioCriarForm(UserCreationForm):
+    """Conta criada pelo administrador, com o perfil de acesso escolhido."""
+
+    first_name = forms.CharField(label="Nome", max_length=60)
+    email = forms.EmailField(label="E-mail", required=False)
+    papel = forms.ChoiceField(label="Perfil de acesso", choices=Perfil.Papel.choices, initial=Perfil.Papel.USUARIO)
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "first_name", "email")
+
+    def save(self, commit=True):
+        usuario = super().save(commit=commit)
+        if commit:
+            Perfil.objects.update_or_create(user=usuario, defaults={"papel": self.cleaned_data["papel"]})
+        return usuario
 
 
 class AmbienteForm(forms.ModelForm):
@@ -20,6 +45,12 @@ class AmbienteForm(forms.ModelForm):
             "planta_x": "Opcional. Deixe os 4 campos da planta em branco para posicionar automaticamente.",
         }
 
+    def clean_nome(self):
+        nome = self.cleaned_data["nome"].strip()
+        if not nome:
+            raise forms.ValidationError("Informe o nome do ambiente.")
+        return nome
+
     def clean(self):
         data = super().clean()
         campos = [data.get(k) for k in ("planta_x", "planta_y", "planta_largura", "planta_altura")]
@@ -35,14 +66,46 @@ class AmbienteForm(forms.ModelForm):
                 raise forms.ValidationError("O ambiente passa da borda da planta: X + largura e Y + altura devem ser até 100.")
         return data
 
+
+class CategoriaPersonalizadaForm(forms.ModelForm):
+    """Categoria própria do usuário (além das categorias padrão)."""
+
+    class Meta:
+        model = CategoriaPersonalizada
+        fields = ["nome", "cor"]
+        widgets = {"cor": forms.TextInput(attrs={"type": "color"})}
+        help_texts = {"cor": "Cor do ícone na planta."}
+
     def clean_nome(self):
         nome = self.cleaned_data["nome"].strip()
-        if not nome:
-            raise forms.ValidationError("Informe o nome do ambiente.")
+        valor = slugify(nome)
+        if not valor:
+            raise forms.ValidationError("Use um nome com letras ou números.")
+        padrao = Equipamento.Categoria.choices
+        if valor in {v for v, _ in padrao} or nome.lower() in {r.lower() for _, r in padrao}:
+            raise forms.ValidationError("Já existe uma categoria com esse nome.")
+        outras = CategoriaPersonalizada.objects.exclude(pk=self.instance.pk)
+        if outras.filter(valor=valor).exists() or outras.filter(nome__iexact=nome).exists():
+            raise forms.ValidationError("Já existe uma categoria com esse nome.")
         return nome
+
+    def clean_cor(self):
+        cor = self.cleaned_data["cor"].strip()
+        if len(cor) != 7 or not cor.startswith("#") or any(c not in "0123456789abcdefABCDEF" for c in cor[1:]):
+            raise forms.ValidationError("Escolha uma cor válida.")
+        return cor
 
 
 class EquipamentoForm(forms.ModelForm):
+    categoria_outro = forms.CharField(
+        label="Qual categoria?", required=False, max_length=40,
+        help_text="Digite o nome para criar uma categoria nova (ou usar uma que já existe).",
+    )
+    field_order = [
+        "patrimonio", "nome", "categoria", "categoria_outro", "fabricante", "modelo",
+        "numero_serie", "status", "ambiente", "observacoes",
+    ]
+
     class Meta:
         model = Equipamento
         fields = [
@@ -50,6 +113,48 @@ class EquipamentoForm(forms.ModelForm):
             "numero_serie", "status", "ambiente", "observacoes",
         ]
         widgets = {"observacoes": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # categorias padrão + personalizadas
+        self.fields["categoria"] = forms.ChoiceField(
+            label="Categoria", choices=[(valor, rotulo) for valor, rotulo, _ in catalogo_categorias()]
+        )
+        self.order_fields(self.field_order)
+        self._criar_categoria = None
+
+    def clean(self):
+        dados = super().clean()
+        self._criar_categoria = None
+        if dados.get("categoria") == Equipamento.Categoria.OUTRO:
+            nome = (dados.get("categoria_outro") or "").strip()
+            if nome:
+                valor = slugify(nome)
+                padrao = {r.lower(): v for v, r in Equipamento.Categoria.choices}
+                padrao.update({v: v for v, _ in Equipamento.Categoria.choices})
+                if not valor:
+                    self.add_error("categoria_outro", "Use um nome com letras ou números.")
+                elif nome.lower() in padrao or valor in padrao:
+                    dados["categoria"] = padrao.get(nome.lower()) or padrao[valor]  # já é uma categoria padrão
+                else:
+                    existente = (
+                        CategoriaPersonalizada.objects.filter(valor=valor).first()
+                        or CategoriaPersonalizada.objects.filter(nome__iexact=nome).first()
+                    )
+                    if existente:
+                        dados["categoria"] = existente.valor
+                    else:
+                        self._criar_categoria = (nome, valor)
+                        dados["categoria"] = valor
+        return dados
+
+    def save(self, commit=True):
+        if self._criar_categoria:
+            nome, valor = self._criar_categoria
+            CategoriaPersonalizada.objects.get_or_create(
+                valor=valor, defaults={"nome": nome, "cor": proxima_cor_categoria()}
+            )
+        return super().save(commit)
 
     def clean_patrimonio(self):
         patrimonio = self.cleaned_data["patrimonio"].strip().upper()
@@ -96,11 +201,64 @@ class ManutencaoForm(forms.ModelForm):
 
 
 class MovimentacaoForm(forms.Form):
-    """US09 — escolher o novo ambiente (o atual não é oferecido)."""
+    """US09 — escolher o novo ambiente (o atual não é oferecido) e, se for o caso, o novo status."""
 
     destino = forms.ModelChoiceField(queryset=Ambiente.objects.all(), label="Novo ambiente", empty_label="Selecione…")
+    status = forms.ChoiceField(label="Status do equipamento", required=False)
     observacao = forms.CharField(label="Observação", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, equipamento, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["destino"].queryset = Ambiente.objects.exclude(pk=equipamento.ambiente_id)
+        opcoes = [(v, r) for v, r in Equipamento.Status.choices if v != Equipamento.Status.INATIVO]
+        self.fields["status"].choices = [("", "Manter o status atual")] + opcoes
+
+
+class ChamadoForm(forms.ModelForm):
+    """Abertura de chamado de manutenção."""
+
+    class Meta:
+        model = Chamado
+        fields = ["descricao", "prioridade"]
+        widgets = {"descricao": forms.Textarea(attrs={"rows": 4})}
+
+    def clean_descricao(self):
+        texto = self.cleaned_data["descricao"].strip()
+        if not texto:
+            raise forms.ValidationError("Descreva o problema.")
+        return texto
+
+
+class ConcluirChamadoForm(forms.Form):
+    resolucao = forms.CharField(label="O que foi feito para resolver", widget=forms.Textarea(attrs={"rows": 3}))
+
+    def clean_resolucao(self):
+        texto = self.cleaned_data["resolucao"].strip()
+        if not texto:
+            raise forms.ValidationError("Descreva a resolução para concluir o chamado.")
+        return texto
+
+
+class PlantaFundoForm(forms.Form):
+    """Imagem da planta real do local (PNG, JPG ou WebP, até 8 MB)."""
+
+    EXTENSOES = (".png", ".jpg", ".jpeg", ".webp")
+    LIMITE = 8 * 1024 * 1024
+
+    imagem = forms.FileField(label="Imagem da planta", help_text="PNG, JPG ou WebP, até 8 MB. Se a planta estiver em PDF ou CAD, exporte como imagem.")
+
+    def clean_imagem(self):
+        arquivo = self.cleaned_data["imagem"]
+        nome = arquivo.name.lower()
+        if not nome.endswith(self.EXTENSOES):
+            raise forms.ValidationError("Use um arquivo PNG, JPG ou WebP.")
+        if arquivo.size > self.LIMITE:
+            raise forms.ValidationError("A imagem passa de 8 MB. Reduza o tamanho e envie de novo.")
+        inicio = arquivo.read(12)
+        arquivo.seek(0)
+        png = inicio.startswith(b"\x89PNG\r\n\x1a\n")
+        jpg = inicio.startswith(b"\xff\xd8\xff")
+        webp = inicio[:4] == b"RIFF" and inicio[8:12] == b"WEBP"
+        if not (png or jpg or webp):
+            raise forms.ValidationError("O arquivo não parece ser uma imagem PNG, JPG ou WebP válida.")
+        return arquivo

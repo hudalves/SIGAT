@@ -2,20 +2,39 @@
 {% load static %}
 {% block title %}Planta{% endblock %}
 {% block content %}
-<div class="card">
+<div class="resumo">
+  <div class="num"><strong>{{ resumo.ativos }}</strong><span>Equipamentos ativos</span></div>
+  <div class="num"><strong>{{ resumo.ambientes }}</strong><span>Ambientes</span></div>
+  <div class="num"><strong>{{ resumo.em_uso }}</strong><span>Em uso</span></div>
+  <div class="num"><strong>{{ resumo.estoque }}</strong><span>Em estoque</span></div>
+  <div class="num"><strong>{{ resumo.manutencao }}</strong><span>Em manutenção</span></div>
+</div>
+<div class="card" id="cartao-planta">
   <h1>Planta do local</h1>
   {% csrf_token %}
   <div class="filtros">
     <div><label for="busca">Buscar na planta</label><input type="text" id="busca" placeholder="Patrimônio, nome, modelo ou categoria" autocomplete="off"></div>
-    <label class="check"><input type="checkbox" id="modo-edicao"> Modo edição</label>
+    {% if pode_editar %}<label class="check"><input type="checkbox" id="modo-edicao"> Modo edição</label>{% endif %}
+    <label class="check"><input type="checkbox" id="rotulos"> Mostrar patrimônios</label>
+    <label class="check" id="transparente-rotulo" hidden><input type="checkbox" id="transparente" checked> Ambientes transparentes</label>
+    <div class="zoom">
+      <button type="button" class="btn sec" id="zoom-menos" title="Diminuir zoom">−</button>
+      <button type="button" class="btn sec" id="zoom-reset" title="Voltar ao tamanho normal">100%</button>
+      <button type="button" class="btn sec" id="zoom-mais" title="Aumentar zoom">+</button>
+      <button type="button" class="btn sec" id="tela-cheia">Tela cheia</button>
+    </div>
+    {% if pode_editar %}
     <a class="btn sec" href="{% url 'inventario:ambiente_novo' %}">+ Ambiente</a>
     <a class="btn sec" href="{% url 'inventario:equipamento_novo' %}">+ Equipamento</a>
+    <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de fundo</a>
+    {% endif %}
     <span id="planta-status" class="status"></span>
     <span id="contagem" class="status"></span>
   </div>
   <p class="dica" id="dica-edicao" hidden>Modo edição: arraste um ambiente para mover, use o canto laranja para redimensionar e arraste um equipamento para posicioná-lo ou mudá-lo de ambiente.</p>
-  <div id="planta" class="planta"></div>
+  <div id="planta-wrap" class="planta-wrap"><div id="planta" class="planta"></div></div>
   <p class="legenda" id="legenda"></p>
+  <p class="legenda-status"><span class="anel st-em_uso"></span> Em uso <span class="anel st-estoque"></span> Em estoque <span class="anel st-manutencao"></span> Em manutenção</p>
 </div>
 <div class="card" id="painel"></div>
 {{ dados|json_script:"planta-dados" }}

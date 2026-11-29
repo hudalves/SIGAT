@@ -14,7 +14,7 @@ echo.
 echo === Enviando para o GitHub ===
 git init
 git add .
-git commit -m "Sprint 2: planta interativa, exportar CSV e integracao continua"
+git commit -m "Sprint 3: login, usuarios, chamados, historico de status e planta com imagem"
 git branch -M main
 git remote remove origin 2>nul
 git remote add origin https://github.com/hudalves/SIGAT.git

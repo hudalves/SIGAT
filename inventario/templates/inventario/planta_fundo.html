@@ -1,0 +1,25 @@
+{% extends "inventario/base.html" %}
+{% block title %}Imagem de fundo da planta{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Imagem de fundo da planta</h1>
+  <p class="vazio">Envie a planta real do local (PNG, JPG ou WebP). Depois, na tela da planta, ative o <strong>Modo edição</strong> e arraste os ambientes e os equipamentos para cima da imagem.</p>
+  {% if fundo_url %}
+  <p><img class="previa" src="{{ fundo_url }}" alt="Imagem atual da planta"></p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes">
+      <button class="btn" type="submit">{% if fundo_url %}Substituir imagem{% else %}Enviar imagem{% endif %}</button>
+      <a class="btn sec" href="{% url 'inventario:planta' %}">Voltar à planta</a>
+    </div>
+  </form>
+  {% if fundo_url %}
+  <form method="post" action="{% url 'inventario:planta_fundo_remover' %}" style="margin-top:1rem">
+    {% csrf_token %}
+    <button class="btn perigo" type="submit">Remover imagem</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

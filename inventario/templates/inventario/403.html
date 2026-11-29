@@ -1,0 +1,9 @@
+{% extends "inventario/base.html" %}
+{% block title %}Sem permissão{% endblock %}
+{% block content %}
+<div class="card card-estreito">
+  <h1>Sem permissão</h1>
+  <p>O seu perfil de acesso não permite esta ação. Peça a um administrador para ajustar o seu perfil, se for necessário.</p>
+  <div class="acoes"><a class="btn" href="{% url 'inventario:home' %}">Voltar ao início</a></div>
+</div>
+{% endblock %}

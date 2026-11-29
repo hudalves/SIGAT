@@ -1,0 +1,21 @@
+{% extends "inventario/base.html" %}
+{% block title %}Excluir{% endblock %}
+{% block content %}
+<div class="card card-estreito">
+  <h1>Excluir</h1>
+  <p>Você vai excluir <strong>{{ objeto }}</strong>. Esta ação não pode ser desfeita.</p>
+  {% if aviso %}<p class="dica">{{ aviso }}</p>{% endif %}
+  {% if bloqueio %}
+  <div class="msg error">{{ bloqueio }}</div>
+  <div class="acoes"><a class="btn sec" href="{{ cancelar_url }}">Voltar</a></div>
+  {% else %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="acoes">
+      <button class="btn perigo" type="submit">Confirmar exclusão</button>
+      <a class="btn sec" href="{{ cancelar_url }}">Cancelar</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

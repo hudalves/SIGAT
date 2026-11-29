@@ -29,4 +29,5 @@ else
 fi
 echo
 echo "Falta só na aba Web: Virtualenv = $HOME/.virtualenvs/sigat"
+echo "Crie o administrador: cd ~/SIGAT && ~/.virtualenvs/sigat/bin/python manage.py createsuperuser"
 echo "e Static files: /static/  ->  $HOME/SIGAT/staticfiles   (depois clique em Reload)"

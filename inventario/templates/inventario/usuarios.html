@@ -1,0 +1,39 @@
+{% extends "inventario/base.html" %}
+{% block title %}Usuários{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Usuários e perfis de acesso</h1>
+  <p><a class="btn" href="{% url 'inventario:usuario_novo' %}">+ Novo usuário</a></p>
+  <p class="vazio"><strong>Administrador:</strong> faz tudo, inclusive excluir, gerenciar usuários e a imagem da planta. <strong>Técnico:</strong> cadastra e edita, registra manutenção, atende chamados e vê o histórico de manutenção. <strong>Usuário:</strong> consulta a planta e os equipamentos e solicita manutenção abrindo chamados (não vê o histórico de manutenção).</p>
+  <div class="tabela-scroll"><table>
+    <tr><th>Usuário</th><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th><th>Ações</th></tr>
+    {% for u in usuarios %}
+    <tr>
+      <td>{{ u.username }}</td>
+      <td>{{ u.get_full_name|default:"—" }}</td>
+      <td>{{ u.email|default:"—" }}</td>
+      <td>
+        {% if u.is_superuser %}Administrador (superusuário){% else %}
+        <form method="post" action="{% url 'inventario:usuario_papel' u.pk %}" class="linha">
+          {% csrf_token %}
+          <select name="papel" aria-label="Perfil de {{ u.username }}">
+            {% for valor, rotulo in papeis %}<option value="{{ valor }}" {% if u.papel_atual == valor %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+          </select>
+          <button class="btn sec" type="submit">Salvar</button>
+        </form>
+        {% endif %}
+      </td>
+      <td>{% if u.is_active %}<span class="badge st-em_uso">Ativa</span>{% else %}<span class="badge st-inativo">Desativada</span>{% endif %}</td>
+      <td>
+        {% if not u.is_superuser and u != user %}
+        <form method="post" action="{% url 'inventario:usuario_ativo' u.pk %}" class="linha">
+          {% csrf_token %}
+          <button class="btn sec" type="submit">{% if u.is_active %}Desativar{% else %}Reativar{% endif %}</button>
+        </form>
+        {% else %}<span class="vazio">{% if u.is_superuser %}Conta principal (não editável aqui){% else %}Sua conta{% endif %}</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endblock %}

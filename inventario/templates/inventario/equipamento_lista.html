@@ -13,22 +13,22 @@
     </div>
     <div><label><input type="checkbox" name="inativos" value="1" {% if inativos %}checked{% endif %}> Mostrar inativos</label></div>
     <button class="btn" type="submit">Filtrar</button>
-    <a class="btn" href="{% url 'inventario:equipamento_novo' %}">+ Novo equipamento</a>
+    {% if pode_editar %}<a class="btn" href="{% url 'inventario:equipamento_novo' %}">+ Novo equipamento</a>{% endif %}
     <a class="btn sec" href="{% url 'inventario:equipamento_csv' %}?q={{ q|urlencode }}&categoria={{ categoria_sel|urlencode }}{% if inativos %}&inativos=1{% endif %}">Exportar CSV</a>
   </form>
   {% if equipamentos %}
-  <table>
+  <div class="tabela-scroll"><table>
     <tr><th>Patrimônio</th><th>Nome / modelo</th><th>Categoria</th><th>Ambiente</th><th>Status</th></tr>
     {% for e in equipamentos %}
     <tr>
       <td><a href="{{ e.get_absolute_url }}">{{ e.patrimonio }}</a></td>
       <td>{{ e.nome|default:e.modelo }}</td>
-      <td>{{ e.get_categoria_display }}</td>
+      <td>{{ e.categoria_nome }}</td>
       <td>{{ e.ambiente }}</td>
-      <td><span class="badge {% if e.esta_inativo %}inativo{% endif %}">{{ e.get_status_display }}</span></td>
+      <td><span class="badge st-{{ e.status }}">{{ e.get_status_display }}</span></td>
     </tr>
     {% endfor %}
-  </table>
+  </table></div>
   {% if is_paginated %}
   <p>
     {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&categoria={{ categoria_sel }}{% if inativos %}&inativos=1{% endif %}">« Anterior</a>{% endif %}

@@ -6,8 +6,21 @@
   <form method="post" novalidate>
     {% csrf_token %}
     {{ form.as_p }}
-    <button class="btn" type="submit">Salvar</button>
-    <a class="btn sec" href="javascript:history.back()">Cancelar</a>
+    <div class="acoes">
+      <button class="btn" type="submit">Salvar</button>
+      <a class="btn sec" href="javascript:history.back()">Cancelar</a>
+    </div>
   </form>
 </div>
+<script>
+(function () {
+  // Ao escolher "Outro" na categoria, aparece a caixa para digitar o nome da nova categoria.
+  var sel = document.getElementById("id_categoria"), box = document.getElementById("id_categoria_outro");
+  if (!sel || !box) return;
+  var linha = box.closest("p");
+  function mostrar() { linha.hidden = sel.value !== "outro"; }
+  sel.addEventListener("change", mostrar);
+  mostrar();
+})();
+</script>
 {% endblock %}

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Ambiente, Equipamento, Manutencao, Movimentacao
+from .models import Ambiente, CategoriaPersonalizada, Chamado, Equipamento, Manutencao, Movimentacao, Perfil, PlantaFundo
 
 
 @admin.register(Ambiente)
@@ -25,3 +25,25 @@ class ManutencaoAdmin(admin.ModelAdmin):
 @admin.register(Movimentacao)
 class MovimentacaoAdmin(admin.ModelAdmin):
     list_display = ("equipamento", "origem", "destino", "data")
+
+
+@admin.register(Chamado)
+class ChamadoAdmin(admin.ModelAdmin):
+    list_display = ("id", "equipamento", "prioridade", "status", "aberto_por", "criado_em")
+    list_filter = ("status", "prioridade")
+
+
+@admin.register(CategoriaPersonalizada)
+class CategoriaPersonalizadaAdmin(admin.ModelAdmin):
+    list_display = ("nome", "valor", "cor")
+
+
+@admin.register(Perfil)
+class PerfilAdmin(admin.ModelAdmin):
+    list_display = ("user", "papel")
+    list_filter = ("papel",)
+
+
+@admin.register(PlantaFundo)
+class PlantaFundoAdmin(admin.ModelAdmin):
+    list_display = ("id", "atualizado_em")

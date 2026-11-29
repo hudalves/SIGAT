@@ -1,0 +1,23 @@
+{% extends "inventario/base.html" %}
+{% block title %}Categorias{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Categorias de equipamentos</h1>
+  {% if pode_editar %}<p><a class="btn" href="{% url 'inventario:categoria_nova' %}">+ Nova categoria</a></p>{% endif %}
+  <h2>Personalizadas</h2>
+  {% if personalizadas %}
+  <div class="tabela-scroll"><table>
+    <tr><th>Nome</th><th>Cor na planta</th>{% if pode_excluir %}<th></th>{% endif %}</tr>
+    {% for c in personalizadas %}
+    <tr>
+      <td>{{ c.nome }}</td>
+      <td><span class="amostra" style="background:{{ c.cor }}"></span> {{ c.cor }}</td>
+      {% if pode_excluir %}<td><a href="{% url 'inventario:categoria_excluir' c.pk %}">Excluir</a></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="vazio">Nenhuma categoria personalizada ainda.</p>{% endif %}
+  <h2 style="margin-top:1.2rem">Padrão do sistema</h2>
+  <p>{% for valor, rotulo in padrao %}<span class="badge">{{ rotulo }}</span> {% endfor %}</p>
+</div>
+{% endblock %}

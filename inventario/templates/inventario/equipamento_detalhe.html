@@ -4,54 +4,83 @@
 <div class="card">
   <h1>{{ equipamento.patrimonio }} {% if equipamento.nome %}— {{ equipamento.nome }}{% endif %}</h1>
   <dl>
-    <dt>Categoria</dt><dd>{{ equipamento.get_categoria_display }}</dd>
+    <dt>Categoria</dt><dd>{{ equipamento.categoria_nome }}</dd>
     <dt>Fabricante</dt><dd>{{ equipamento.fabricante }}</dd>
     <dt>Modelo</dt><dd>{{ equipamento.modelo }}</dd>
     <dt>Número de série</dt><dd>{{ equipamento.numero_serie }}</dd>
-    <dt>Status</dt><dd><span class="badge {% if equipamento.esta_inativo %}inativo{% endif %}">{{ equipamento.get_status_display }}</span></dd>
+    <dt>Status</dt><dd><span class="badge st-{{ equipamento.status }}">{{ equipamento.get_status_display }}</span></dd>
     <dt>Ambiente</dt><dd>{{ equipamento.ambiente }}</dd>
     <dt>Observações</dt><dd>{{ equipamento.observacoes|default:"—"|linebreaksbr }}</dd>
   </dl>
-  <p>
-    <a class="btn" href="{% url 'inventario:equipamento_editar' equipamento.pk %}">Editar</a>
+  <div class="acoes">
+    <a class="btn" href="{% url 'inventario:chamado_novo' equipamento.pk %}">Abrir chamado</a>
+    {% if pode_editar %}
+    <a class="btn sec" href="{% url 'inventario:equipamento_editar' equipamento.pk %}">Editar</a>
     <a class="btn sec" href="{% url 'inventario:equipamento_mover' equipamento.pk %}">Mover de ambiente</a>
     <a class="btn sec" href="{% url 'inventario:manutencao_nova' equipamento.pk %}">Registrar manutenção</a>
     {% if not equipamento.esta_inativo %}<a class="btn perigo" href="{% url 'inventario:equipamento_inativar' equipamento.pk %}">Inativar</a>{% endif %}
+    {% endif %}
+    {% if pode_excluir %}<a class="btn perigo" href="{% url 'inventario:equipamento_excluir' equipamento.pk %}">Excluir</a>{% endif %}
     <a class="btn sec" href="{% url 'inventario:equipamento_lista' %}">Voltar</a>
-  </p>
+  </div>
 </div>
 
 <div class="card">
+  <h1>Chamados de manutenção</h1>
+  {% if chamados %}
+  <div class="tabela-scroll"><table>
+    <tr><th>#</th><th>Problema</th><th>Prioridade</th><th>Situação</th><th>Aberto em</th></tr>
+    {% for c in chamados %}
+    <tr>
+      <td><a href="{{ c.get_absolute_url }}">{{ c.pk }}</a></td>
+      <td>{{ c.descricao|truncatechars:70 }}</td>
+      <td><span class="badge pr-{{ c.prioridade }}">{{ c.get_prioridade_display }}</span></td>
+      <td><span class="badge ch-{{ c.status }}">{{ c.get_status_display }}</span></td>
+      <td>{{ c.criado_em|date:"d/m/Y" }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="vazio">Nenhum chamado aberto para este equipamento.</p>{% endif %}
+</div>
+
+{% if pode_ver_manutencao %}
+<div class="card">
   <h1>Histórico de manutenção</h1>
   {% if manutencoes %}
-  <table>
-    <tr><th>Data</th><th>Problema</th><th>Ação executada</th><th>Observação</th></tr>
+  <div class="tabela-scroll"><table>
+    <tr><th>Data</th><th>Problema</th><th>Ação executada</th><th>Observação</th><th>Por</th></tr>
     {% for m in manutencoes %}
     <tr>
       <td>{{ m.data|date:"d/m/Y" }}</td>
       <td>{{ m.problema|linebreaksbr }}</td>
       <td>{{ m.acao|linebreaksbr }}</td>
       <td>{{ m.observacao|default:"—"|linebreaksbr }}</td>
+      <td>{{ m.usuario.username|default:"—" }}</td>
     </tr>
     {% endfor %}
-  </table>
+  </table></div>
   {% else %}<p class="vazio">Nenhuma manutenção registrada para este equipamento.</p>{% endif %}
 </div>
+{% endif %}
 
 <div class="card">
   <h1>Histórico de movimentação</h1>
+  <p class="vazio">Mudanças de ambiente e de status (inclusive quando o equipamento entra ou sai de manutenção).</p>
   {% if movimentacoes %}
-  <table>
-    <tr><th>Data</th><th>Origem</th><th>Destino</th><th>Observação</th></tr>
+  <div class="tabela-scroll"><table>
+    <tr><th>Data</th><th>Evento</th><th>Origem</th><th>Destino</th><th>Status</th><th>Observação</th><th>Por</th></tr>
     {% for mv in movimentacoes %}
     <tr>
       <td>{{ mv.data|date:"d/m/Y H:i" }}</td>
+      <td>{{ mv.tipo_evento }}</td>
       <td>{{ mv.origem|default:"—" }}</td>
-      <td>{{ mv.destino }}</td>
+      <td>{% if mv.mudou_ambiente %}{{ mv.destino }}{% else %}mesmo ambiente{% endif %}</td>
+      <td>{% if mv.mudou_status %}{{ mv.status_anterior_label }} → <strong>{{ mv.status_novo_label }}</strong>{% else %}—{% endif %}</td>
       <td>{{ mv.observacao|default:"—" }}</td>
+      <td>{{ mv.usuario.username|default:"—" }}</td>
     </tr>
     {% endfor %}
-  </table>
+  </table></div>
   {% else %}<p class="vazio">Nenhuma movimentação registrada para este equipamento.</p>{% endif %}
 </div>
 {% endblock %}

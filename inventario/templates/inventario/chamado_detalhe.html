@@ -1,0 +1,39 @@
+{% extends "inventario/base.html" %}
+{% block title %}Chamado #{{ chamado.pk }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Chamado #{{ chamado.pk }} — {{ chamado.equipamento.patrimonio }}</h1>
+  <dl>
+    <dt>Equipamento</dt><dd><a href="{{ chamado.equipamento.get_absolute_url }}">{{ chamado.equipamento }}</a> ({{ chamado.equipamento.ambiente }})</dd>
+    <dt>Situação</dt><dd><span class="badge ch-{{ chamado.status }}">{{ chamado.get_status_display }}</span></dd>
+    <dt>Prioridade</dt><dd><span class="badge pr-{{ chamado.prioridade }}">{{ chamado.get_prioridade_display }}</span></dd>
+    <dt>Problema</dt><dd>{{ chamado.descricao|linebreaksbr }}</dd>
+    <dt>Aberto por</dt><dd>{% if chamado.aberto_por %}{{ chamado.aberto_por.get_full_name|default:chamado.aberto_por.username }}{% else %}—{% endif %} em {{ chamado.criado_em|date:"d/m/Y H:i" }}</dd>
+    <dt>Responsável</dt><dd>{% if chamado.responsavel %}{{ chamado.responsavel.get_full_name|default:chamado.responsavel.username }}{% else %}—{% endif %}</dd>
+    {% if chamado.resolucao and pode_ver_manutencao %}<dt>Resolução</dt><dd>{{ chamado.resolucao|linebreaksbr }}</dd>{% endif %}
+    {% if chamado.concluido_em %}<dt>Concluído em</dt><dd>{{ chamado.concluido_em|date:"d/m/Y H:i" }}</dd>{% endif %}
+  </dl>
+  <div class="acoes">
+    <a class="btn sec" href="{% url 'inventario:chamado_lista' %}">Voltar aos chamados</a>
+    {% if pode_editar and chamado.status == "aberto" %}
+    <form method="post" action="{% url 'inventario:chamado_iniciar' chamado.pk %}">{% csrf_token %}<button class="btn" type="submit">Iniciar atendimento</button></form>
+    {% endif %}
+    {% if pode_editar and chamado.ativo %}
+    <form method="post" action="{% url 'inventario:chamado_cancelar' chamado.pk %}">{% csrf_token %}<button class="btn perigo" type="submit">Cancelar chamado</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if pode_editar and chamado.ativo %}
+<div class="card">
+  <h2>Concluir chamado</h2>
+  <p class="vazio">Ao concluir, a manutenção entra no histórico do equipamento e ele sai do status Em manutenção.</p>
+  <form method="post" action="{% url 'inventario:chamado_concluir' chamado.pk %}">
+    {% csrf_token %}
+    {{ concluir_form.as_p }}
+    <button class="btn" type="submit">Concluir chamado</button>
+  </form>
+</div>
+{% elif chamado.ativo %}
+<div class="card"><p class="vazio">Este chamado aguarda atendimento de um técnico ou administrador.</p></div>
+{% endif %}
+{% endblock %}

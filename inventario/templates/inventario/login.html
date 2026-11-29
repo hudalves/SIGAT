@@ -1,0 +1,15 @@
+{% extends "inventario/base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<div class="card card-estreito">
+  <h1>Entrar no SIGAT</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="acoes"><button class="btn" type="submit">Entrar</button></div>
+  </form>
+  <p class="vazio" style="margin-top:1rem">Não tem acesso? Peça a criação da sua conta a um administrador.</p>
+</div>
+{% endblock %}

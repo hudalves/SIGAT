@@ -1,0 +1,41 @@
+{% extends "inventario/base.html" %}
+{% block title %}Chamados{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Chamados de manutenção</h1>
+  <form class="filtros" method="get">
+    <div><label for="status">Situação</label>
+      <select name="status" id="status">
+        <option value="">Todos</option>
+        <option value="ativos" {% if status_sel == "ativos" %}selected{% endif %}>Abertos e em atendimento</option>
+        {% for valor, rotulo in status_opcoes %}<option value="{{ valor }}" {% if valor == status_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Filtrar</button>
+  </form>
+  <p class="vazio">Para abrir um chamado, entre na ficha do equipamento e clique em <strong>Abrir chamado</strong>.</p>
+  {% if chamados %}
+  <div class="tabela-scroll"><table>
+    <tr><th>#</th><th>Equipamento</th><th>Problema</th><th>Prioridade</th><th>Situação</th><th>Aberto por</th><th>Aberto em</th></tr>
+    {% for c in chamados %}
+    <tr>
+      <td><a href="{{ c.get_absolute_url }}">{{ c.pk }}</a></td>
+      <td><a href="{{ c.equipamento.get_absolute_url }}">{{ c.equipamento.patrimonio }}</a></td>
+      <td>{{ c.descricao|truncatechars:60 }}</td>
+      <td><span class="badge pr-{{ c.prioridade }}">{{ c.get_prioridade_display }}</span></td>
+      <td><span class="badge ch-{{ c.status }}">{{ c.get_status_display }}</span></td>
+      <td>{% if c.aberto_por %}{{ c.aberto_por.get_full_name|default:c.aberto_por.username }}{% else %}—{% endif %}</td>
+      <td>{{ c.criado_em|date:"d/m/Y H:i" }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% if is_paginated %}
+  <p>
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&status={{ status_sel }}">« Anterior</a>{% endif %}
+    Página {{ page_obj.number }} de {{ paginator.num_pages }}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&status={{ status_sel }}">Próxima »</a>{% endif %}
+  </p>
+  {% endif %}
+  {% else %}<p class="vazio">Nenhum chamado encontrado.</p>{% endif %}
+</div>
+{% endblock %}
