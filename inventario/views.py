@@ -255,7 +255,7 @@ class PlantaView(TemplateView):
                 x, y, w, h = 2 + (i % 3) * 33, 2 + (i // 3) * 32, 30, 28
             else:
                 x, y, w, h = a.planta_x, a.planta_y, a.planta_largura, a.planta_altura
-            ambientes.append({"id": a.pk, "nome": a.nome, "tipo": a.get_tipo_display(), "tipo_valor": a.tipo, "x": x, "y": y, "w": w, "h": h})
+            ambientes.append({"id": a.pk, "nome": a.nome, "tipo": a.get_tipo_display(), "tipo_valor": a.tipo, "x": x, "y": y, "w": w, "h": h, "chamados": 0})
 
         catalogo = {valor: (rotulo, cor) for valor, rotulo, cor in catalogo_categorias()}
         ativos = (
@@ -288,6 +288,12 @@ class PlantaView(TemplateView):
                 "url": e.get_absolute_url(),
             })
 
+        por_ambiente = {}
+        for e in equipamentos:
+            por_ambiente[e["ambiente"]] = por_ambiente.get(e["ambiente"], 0) + e["chamados_abertos"]
+        for a in ambientes:
+            a["chamados"] = por_ambiente.get(a["id"], 0)
+
         contagem = dict(
             Equipamento.objects.exclude(status=Equipamento.Status.INATIVO)
             .values_list("status").annotate(n=Count("id"))
@@ -298,6 +304,7 @@ class PlantaView(TemplateView):
             "em_uso": contagem.get(Equipamento.Status.EM_USO, 0),
             "estoque": contagem.get(Equipamento.Status.ESTOQUE, 0),
             "manutencao": contagem.get(Equipamento.Status.MANUTENCAO, 0),
+            "chamados": sum(por_ambiente.values()),
         }
         ctx["dados"] = {
             "ambientes": ambientes,

@@ -2,8 +2,7 @@
 {% block title %}Usuários{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>Usuários e perfis de acesso</h1>
-  <p><a class="btn" href="{% url 'inventario:usuario_novo' %}">+ Novo usuário</a></p>
+  <div class="cab"><h1>Usuários e perfis de acesso</h1><a class="btn" href="{% url 'inventario:usuario_novo' %}">+ Novo usuário</a></div>
   <p class="vazio"><strong>Administrador:</strong> faz tudo, inclusive excluir, gerenciar usuários e a imagem da planta. <strong>Técnico:</strong> cadastra e edita, registra manutenção, atende chamados e vê o histórico de manutenção. <strong>Usuário:</strong> consulta a planta e os equipamentos e solicita manutenção abrindo chamados (não vê o histórico de manutenção).</p>
   <div class="tabela-scroll"><table>
     <tr><th>Usuário</th><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th><th>Ações</th></tr>

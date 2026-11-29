@@ -2,8 +2,7 @@
 {% block title %}Categorias{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>Categorias de equipamentos</h1>
-  {% if pode_editar %}<p><a class="btn" href="{% url 'inventario:categoria_nova' %}">+ Nova categoria</a></p>{% endif %}
+  <div class="cab"><h1>Categorias de equipamentos</h1>{% if pode_editar %}<a class="btn" href="{% url 'inventario:categoria_nova' %}">+ Nova categoria</a>{% endif %}</div>
   <h2>Personalizadas</h2>
   {% if personalizadas %}
   <div class="tabela-scroll"><table>

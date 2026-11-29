@@ -2,8 +2,7 @@
 {% block title %}Ambientes{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>Ambientes</h1>
-  {% if pode_editar %}<p><a class="btn" href="{% url 'inventario:ambiente_novo' %}">+ Novo ambiente</a></p>{% endif %}
+  <div class="cab"><h1>Ambientes</h1>{% if pode_editar %}<a class="btn" href="{% url 'inventario:ambiente_novo' %}">+ Novo ambiente</a>{% endif %}</div>
   {% if ambientes %}
   <div class="tabela-scroll"><table>
     <tr><th>Nome</th><th>Tipo</th><th>Descrição</th><th></th></tr>

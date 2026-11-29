@@ -1,3 +1,4 @@
+from io import StringIO
 import json
 import os
 import shutil
@@ -409,12 +410,12 @@ class VisualTests(BaseTestCase):  # US11 — visual (sem quebrar funcionalidade)
 
     def test_planta_mostra_resumo_sem_contar_inativos(self):
         resumo = self.client.get(reverse("inventario:planta")).context["resumo"]
-        self.assertEqual(resumo, {"ambientes": 1, "ativos": 2, "em_uso": 1, "estoque": 0, "manutencao": 1})
+        self.assertEqual(resumo, {"ambientes": 1, "ativos": 2, "em_uso": 1, "estoque": 0, "manutencao": 1, "chamados": 0})
 
     def test_menu_marca_a_pagina_atual(self):
         resp = self.client.get(reverse("inventario:equipamento_lista"))
-        self.assertContains(resp, 'class="ativo">Equipamentos')
-        self.assertNotContains(resp, 'class="ativo">Planta')
+        self.assertContains(resp, 'class="ativo"><i class="ico i-eq"></i>Equipamentos')
+        self.assertNotContains(resp, 'class="ativo"><i class="ico i-planta"></i>Planta')
 
     def test_status_aparece_como_badge_na_lista(self):
         self.assertContains(self.client.get(reverse("inventario:equipamento_lista")), "badge st-manutencao")
@@ -1318,3 +1319,24 @@ class SigiloDaManutencaoTests(BaseTestCase):  # usuário comum não vê o histó
         self.assertContains(self.client.get(self.eq.get_absolute_url()), "Limpeza dos coolers")
         self.entrar_como(Perfil.Papel.USUARIO)
         self.assertNotContains(self.client.get(self.eq.get_absolute_url()), "Limpeza dos coolers")
+
+
+class PlantaChamadosTests(BaseTestCase):
+    def test_planta_conta_chamados_ativos_por_ambiente(self):
+        amb = criar_ambiente("Sala X")
+        eq = novo_equipamento(amb, patrimonio="CH01")
+        Chamado.objects.create(equipamento=eq, descricao="x", prioridade="alta")
+        ctx = self.client.get(reverse("inventario:planta")).context
+        self.assertEqual(ctx["resumo"]["chamados"], 1)
+        self.assertEqual([a["chamados"] for a in ctx["dados"]["ambientes"] if a["id"] == amb.pk], [1])
+
+
+class SeedCartorioDemoTests(TestCase):
+    def test_carrega_planta_de_exemplo_e_e_idempotente(self):
+        from django.core.management import call_command
+        call_command("seed_cartorio_demo", stdout=StringIO())
+        call_command("seed_cartorio_demo", stdout=StringIO())
+        self.assertEqual(Ambiente.objects.count(), 15)
+        self.assertEqual(Equipamento.objects.count(), 25)
+        self.assertEqual(Chamado.objects.count(), 3)
+        self.assertEqual(Equipamento.objects.get(patrimonio="DEMO-104").status, "manutencao")

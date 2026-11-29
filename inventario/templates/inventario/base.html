@@ -4,36 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SIGAT{% endblock %} — SIGAT</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231f4e8c'/%3E%3Crect x='18' y='18' width='64' height='64' rx='6' fill='none' stroke='white' stroke-width='6'/%3E%3Cpath d='M18 52h34M52 18v64' stroke='white' stroke-width='6'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Crect x='20' y='20' width='60' height='60' rx='6' fill='none' stroke='white' stroke-width='7'/%3E%3Cpath d='M20 52h32M52 20v60' stroke='white' stroke-width='7'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{% static 'inventario/style.css' %}">
 </head>
-<body>
-{% with nome=request.resolver_match.url_name %}
-<header>
-  <div class="topo">
-    <a class="marca" href="{% url 'inventario:home' %}"><strong>SIGAT</strong><small>Gestão de Ativos de TI</small></a>
-    {% if user.is_authenticated %}
-    <nav aria-label="Menu principal">
-      <a href="{% url 'inventario:planta' %}" class="{% if nome == 'planta' %}ativo{% endif %}">Planta</a>
-      <a href="{% url 'inventario:equipamento_lista' %}" class="{% if 'equipamento' in nome or 'manutencao' in nome %}ativo{% endif %}">Equipamentos</a>
-      <a href="{% url 'inventario:ambiente_lista' %}" class="{% if 'ambiente' in nome %}ativo{% endif %}">Ambientes</a>
-      <a href="{% url 'inventario:chamado_lista' %}" class="{% if 'chamado' in nome %}ativo{% endif %}">Chamados</a>
-      <a href="{% url 'inventario:categoria_lista' %}" class="{% if 'categoria' in nome %}ativo{% endif %}">Categorias</a>
-      {% if e_admin %}<a href="{% url 'inventario:usuarios' %}" class="{% if 'usuario' in nome %}ativo{% endif %}">Usuários</a>{% endif %}
-    </nav>
-    <div class="usuario">
-      <span>{{ user.get_full_name|default:user.username }} · {{ papel_label }}</span>
-      <a href="{% url 'inventario:senha' %}" class="link-senha">Alterar senha</a>
-      <form method="post" action="{% url 'inventario:logout' %}">{% csrf_token %}<button type="submit" class="sair">Sair</button></form>
-    </div>
-    {% endif %}
+<body class="{% if user.is_authenticated %}com-menu{% else %}sem-menu{% endif %}">
+{% if user.is_authenticated %}
+<div class="app">
+<aside class="lateral">
+  <a class="marca" href="{% url 'inventario:home' %}">
+    <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 11h9M12 3v18M12 16h9"/></svg></span>
+    <span><strong>SIGAT</strong><small>Gestão de Ativos de TI</small></span>
+  </a>
+  <nav class="menu" aria-label="Menu principal">{% with nome=request.resolver_match.url_name %}
+    <a href="{% url 'inventario:planta' %}" class="{% if nome == 'planta' %}ativo{% endif %}"><i class="ico i-planta"></i>Planta</a>
+    <a href="{% url 'inventario:equipamento_lista' %}" class="{% if 'equipamento' in nome or 'manutencao' in nome %}ativo{% endif %}"><i class="ico i-eq"></i>Equipamentos</a>
+    <a href="{% url 'inventario:ambiente_lista' %}" class="{% if 'ambiente' in nome %}ativo{% endif %}"><i class="ico i-amb"></i>Ambientes</a>
+    <a href="{% url 'inventario:chamado_lista' %}" class="{% if 'chamado' in nome %}ativo{% endif %}"><i class="ico i-cham"></i>Chamados</a>
+    <a href="{% url 'inventario:categoria_lista' %}" class="{% if 'categoria' in nome %}ativo{% endif %}"><i class="ico i-cat"></i>Categorias</a>
+    {% if e_admin %}<a href="{% url 'inventario:usuarios' %}" class="{% if 'usuario' in nome %}ativo{% endif %}"><i class="ico i-usr"></i>Usuários</a>{% endif %}
+  {% endwith %}</nav>
+  <div class="rodape-menu">
+    <div class="quem"><span class="avatar">{{ user.get_full_name|default:user.username|slice:":1" }}</span><div><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ papel_label }}</span></div></div>
+    <a href="{% url 'inventario:senha' %}" class="link-senha">Alterar senha</a>
+    <form method="post" action="{% url 'inventario:logout' %}">{% csrf_token %}<button type="submit" class="sair">Sair</button></form>
   </div>
-</header>
-{% endwith %}
+</aside>
+<div class="conteudo">
+{% endif %}
 <main>
   {% for message in messages %}<div class="msg {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
+{% if user.is_authenticated %}
 <footer>SIGAT — Projeto M2 · Engenharia de Software · Métodos Ágeis</footer>
+</div>
+</div>
+{% endif %}
 </body>
 </html>

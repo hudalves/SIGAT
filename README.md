@@ -89,3 +89,10 @@ lista todas, e o administrador pode excluir as personalizadas que nenhum equipam
 O administrador envia a planta do local (PNG, JPG ou WebP, até 8 MB) em **Planta → Imagem de fundo**. O quadro assume a
 proporção da imagem e, no **Modo edição**, ambientes e equipamentos são arrastados para cima dela. A imagem fica na pasta
 `media/` e só é entregue a usuários logados.
+
+## Planta de exemplo do cartório (demonstração)
+
+```
+python manage.py seed_cartorio_demo --imagem
+```
+Carrega 15 ambientes, 25 equipamentos e 3 chamados fictícios sobre a planta de exemplo (idempotente).

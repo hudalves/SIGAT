@@ -2,7 +2,7 @@
 {% block title %}{{ equipamento.patrimonio }}{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>{{ equipamento.patrimonio }} {% if equipamento.nome %}— {{ equipamento.nome }}{% endif %}</h1>
+  <div class="cab"><h1>{{ equipamento.patrimonio }} {% if equipamento.nome %}— {{ equipamento.nome }}{% endif %}</h1><span class="badge st-{{ equipamento.status }}">{{ equipamento.get_status_display }}</span></div>
   <dl>
     <dt>Categoria</dt><dd>{{ equipamento.categoria_nome }}</dd>
     <dt>Fabricante</dt><dd>{{ equipamento.fabricante }}</dd>

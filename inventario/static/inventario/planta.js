@@ -20,8 +20,12 @@
   var zoomReset = document.getElementById("zoom-reset");
   var telaCheia = document.getElementById("tela-cheia");
   var zoom = 1;
-  var transparenteToggle = document.getElementById("transparente");
-  var transparenteRotulo = document.getElementById("transparente-rotulo");
+  var areasToggle = document.getElementById("areas");
+  var calorToggle = document.getElementById("calor");
+  var abas = document.querySelectorAll(".abas button");
+  var aba = "amb";
+  var proporcao = 16 / 10;
+  var tip = null;
 
   var AMB = dados.ambientes;
   var EQ = dados.equipamentos;
@@ -64,7 +68,19 @@
     });
   }
 
-  function selecionar(s) { selecionado = s; render(); }
+  function selecionar(s) { selecionado = s; aba = "det"; render(); }
+
+  function mostrarTip(e, mk) {
+    esconderTip();
+    tip = el("div", "dica-tooltip");
+    tip.appendChild(el("strong", null, e.patrimonio + " — " + (e.nome || e.modelo)));
+    tip.appendChild(el("span", null, e.categoria_label + " · " + e.status_label + (e.chamados_abertos ? " · " + e.chamados_abertos + " chamado(s)" : "")));
+    document.body.appendChild(tip);
+    var r = mk.getBoundingClientRect();
+    tip.style.left = Math.min(window.innerWidth - 250, Math.max(8, r.left + r.width / 2 - 100)) + "px";
+    tip.style.top = (r.top - tip.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + "px";
+  }
+  function esconderTip() { if (tip) { tip.remove(); tip = null; } }
 
   // ---------- marcadores (equipamentos)
   function criarMarcador(e) {
@@ -75,6 +91,8 @@
     mk.dataset.id = e.id;
     mk.title = e.patrimonio + " — " + (e.nome || e.modelo);
     if (selecionado && selecionado.tipo === "eq" && selecionado.id === e.id) mk.classList.add("sel");
+    mk.addEventListener("pointerenter", function (ev) { if (ev.pointerType !== "touch") mostrarTip(e, mk); });
+    mk.addEventListener("pointerleave", esconderTip);
     mk.addEventListener("pointerdown", function (ev) {
       ev.stopPropagation();
       if (editando) arrastarMarcador(mk, e, ev);
@@ -188,20 +206,19 @@
       if (selecionado && selecionado.tipo === "amb" && selecionado.id === a.id) sala.classList.add("sel");
 
       var itens = EQ.filter(function (e) { return e.ambiente === a.id; });
-      sala.appendChild(el("strong", null, a.nome));
-      sala.appendChild(el("small", null, itens.length === 0 ? "Sem equipamentos" : itens.length + (itens.length === 1 ? " equipamento" : " equipamentos")));
-      var fluxo = el("span", "marcadores");
-      sala.appendChild(fluxo);
+      sala.appendChild(el("span", "nome", a.nome));
+      if (a.chamados > 0) {
+        sala.appendChild(el("span", "selo-chamados", String(a.chamados)));
+        if (calorToggle && calorToggle.checked) sala.classList.add("calor-" + Math.min(3, a.chamados));
+      }
+      var semPos = 0;
       itens.forEach(function (e) {
         var mk = criarMarcador(e);
-        if (e.x !== null && e.y !== null) {
-          mk.classList.add("abs");
-          mk.style.left = e.x + "%";
-          mk.style.top = e.y + "%";
-          sala.appendChild(mk);
-        } else {
-          fluxo.appendChild(mk);
-        }
+        var x = e.x, y = e.y;
+        if (x === null || y === null) { x = 14 + (semPos % 5) * 18; y = 40 + Math.floor(semPos / 5) * 24; semPos++; }
+        mk.style.left = x + "%";
+        mk.style.top = y + "%";
+        sala.appendChild(mk);
       });
       sala.appendChild(el("span", "resize"));
       ligarSala(sala, a);
@@ -232,6 +249,8 @@
 
   function renderPainel() {
     painel.innerHTML = "";
+    abas.forEach(function (b) { b.classList.toggle("ativa", b.dataset.aba === aba); });
+    if (aba === "amb") { listaAmbientes(); return; }
     if (!selecionado) {
       painel.appendChild(el("p", "vazio", "Clique em um ambiente ou em um equipamento da planta para ver os detalhes."));
       return;
@@ -241,7 +260,7 @@
       if (!e) { selecionado = null; renderPainel(); return; }
       painel.appendChild(el("h2", null, e.patrimonio + (e.nome ? " — " + e.nome : "")));
       var dl = el("dl");
-      [["Identificação", e.patrimonio], ["Categoria", e.categoria_label], ["Fabricante", e.fabricante], ["Modelo", e.modelo], ["Número de série", e.numero_serie], ["Status", e.status_label], ["Ambiente", ambPorId(e.ambiente).nome], ["Observações", e.observacoes || "—"], ["Chamados em aberto", String(e.chamados_abertos || 0)]].forEach(function (p) {
+      [["Categoria", e.categoria_label], ["Fabricante", e.fabricante], ["Modelo", e.modelo], ["Número de série", e.numero_serie], ["Status", e.status_label], ["Ambiente", ambPorId(e.ambiente).nome], ["Observações", e.observacoes || "—"], ["Chamados em aberto", String(e.chamados_abertos || 0)]].forEach(function (p) {
         dl.appendChild(el("dt", null, p[0]));
         var dd = el("dd");
         if (p[0] === "Status") { dd.appendChild(el("span", "badge st-" + e.status, p[1])); } else { dd.textContent = p[1]; }
@@ -257,27 +276,27 @@
       acoes.appendChild(chamado);
       painel.appendChild(acoes);
     } else {
-      var a = ambPorId(selecionado.id);
-      if (!a) { selecionado = null; renderPainel(); return; }
-      painel.appendChild(el("h2", null, a.nome + " (" + a.tipo + ")"));
-      var itens = EQ.filter(function (x) { return x.ambiente === a.id; });
+      var am = ambPorId(selecionado.id);
+      if (!am) { selecionado = null; renderPainel(); return; }
+      painel.appendChild(el("h2", null, am.nome + " (" + am.tipo + ")"));
+      var itens = EQ.filter(function (x) { return x.ambiente === am.id; });
       if (!itens.length) {
         painel.appendChild(el("p", "vazio", "Nenhum equipamento associado a este ambiente."));
       } else {
         var tab = el("table");
         var cab = el("tr");
-        ["Patrimônio", "Nome / modelo", "Categoria", "Status"].forEach(function (t) { cab.appendChild(el("th", null, t)); });
+        ["Patrimônio", "Nome", "Status"].forEach(function (t) { cab.appendChild(el("th", null, t)); });
         tab.appendChild(cab);
         itens.forEach(function (x) {
           var tr = el("tr");
           var td = el("td");
           var l = el("a", null, x.patrimonio);
-          l.href = x.url;
+          l.href = "#";
+          l.addEventListener("click", function (ev) { ev.preventDefault(); selecionar({ tipo: "eq", id: x.id }); });
           td.appendChild(l);
           tr.appendChild(td);
           tr.appendChild(el("td", null, x.nome || x.modelo));
-          tr.appendChild(el("td", null, x.categoria_label));
-          tr.appendChild(el("td", null, x.status_label));
+          var ts = el("td"); ts.appendChild(el("span", "badge st-" + x.status, x.status_label)); tr.appendChild(ts);
           tab.appendChild(tr);
         });
         painel.appendChild(tab);
@@ -285,11 +304,29 @@
     }
   }
 
+  function listaAmbientes() {
+    var ul = el("ul", "lista-amb");
+    var cores = { setor: "#3b82f6", sala: "#10b981", atendimento: "#f59e0b", deposito: "#8b5cf6", outro: "#94a3b8" };
+    AMB.forEach(function (a) {
+      var n = EQ.filter(function (e) { return e.ambiente === a.id; }).length;
+      var li = el("li");
+      if (selecionado && selecionado.tipo === "amb" && selecionado.id === a.id) li.classList.add("sel");
+      var cor = el("i", "cor"); cor.style.setProperty("--c", cores[a.tipo_valor] || "#94a3b8"); li.appendChild(cor);
+      var t = el("div", "t"); t.appendChild(el("strong", null, a.nome)); t.appendChild(el("small", null, a.tipo)); li.appendChild(t);
+      li.appendChild(el("span", "n", n + (n === 1 ? " item" : " itens")));
+      if (a.chamados) li.appendChild(el("span", "n ch", String(a.chamados)));
+      li.addEventListener("click", function () { selecionar({ tipo: "amb", id: a.id }); });
+      ul.appendChild(li);
+    });
+    if (!AMB.length) ul.appendChild(el("p", "vazio", "Nenhum ambiente cadastrado."));
+    painel.appendChild(ul);
+  }
+
   // ---------- controles
   dados.categorias.forEach(function (c) {
     var chip = el("button", "chip");
     chip.type = "button";
-    var cor = el("i", "mk");
+    var cor = el("i", "pt");
     cor.style.background = c[2] || "#757575";
     chip.appendChild(cor);
     chip.appendChild(document.createTextNode(" " + c[1]));
@@ -317,9 +354,15 @@
 
   function aplicarZoom() {
     zoom = clamp(Math.round(zoom * 100) / 100, 1, 2.5);
-    plan.style.width = (zoom * 100) + "%";
+    var disponivel = wrap.clientWidth - 20;
+    var altura = Math.max(640, window.innerHeight - wrap.getBoundingClientRect().top - 40);
+    var base = Math.min(disponivel, altura * proporcao);
+    if (document.fullscreenElement) base = Math.min(disponivel, (window.innerHeight - 160) * proporcao);
+    plan.style.width = Math.round(base * zoom) + "px";
     zoomReset.textContent = Math.round(zoom * 100) + "%";
   }
+  window.addEventListener("resize", aplicarZoom);
+  document.addEventListener("fullscreenchange", function () { setTimeout(aplicarZoom, 50); });
   zoomMais.addEventListener("click", function () { zoom += 0.25; aplicarZoom(); });
   zoomMenos.addEventListener("click", function () { zoom -= 0.25; aplicarZoom(); });
   zoomReset.addEventListener("click", function () { zoom = 1; aplicarZoom(); });
@@ -329,22 +372,27 @@
     else if (cartao.requestFullscreen) { cartao.requestFullscreen(); }
   });
 
-  // Imagem real da planta como fundo: o quadro ganha a proporção da imagem e os ambientes ficam translúcidos.
+  // Imagem real da planta como fundo: o quadro ganha a proporção da imagem.
+  function pronto() { aplicarZoom(); render(); }
   if (dados.fundo && dados.fundo.url) {
-    plan.classList.add("com-fundo", "transparente");
+    plan.classList.add("com-fundo");
     plan.style.backgroundImage = 'url("' + dados.fundo.url + '")';
-    transparenteRotulo.hidden = false;
     var imagem = new Image();
     imagem.onload = function () {
       if (imagem.naturalWidth && imagem.naturalHeight) {
+        proporcao = imagem.naturalWidth / imagem.naturalHeight;
         plan.style.aspectRatio = imagem.naturalWidth + " / " + imagem.naturalHeight;
       }
+      aplicarZoom();
     };
     imagem.src = dados.fundo.url;
-    transparenteToggle.addEventListener("change", function () {
-      plan.classList.toggle("transparente", transparenteToggle.checked);
-    });
+  } else {
+    areasToggle.checked = true;
+    plan.classList.add("mostrar-areas");
   }
+  areasToggle.addEventListener("change", function () { plan.classList.toggle("mostrar-areas", areasToggle.checked); });
+  calorToggle.addEventListener("change", render);
+  abas.forEach(function (b) { b.addEventListener("click", function () { aba = b.dataset.aba; renderPainel(); }); });
 
-  render();
+  pronto();
 })();
