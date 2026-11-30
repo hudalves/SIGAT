@@ -1251,6 +1251,7 @@ class TecnicoTests(BaseTestCase):  # técnico: cadastra, edita e atende, mas nã
         planta = self.client.get(reverse("inventario:planta"))
         self.assertFalse(planta.context["dados"]["pode_editar_ambientes"])
         self.assertNotContains(planta, "+ Ambiente")
+        self.assertNotContains(planta, "Imagem de fundo")
         self.assertNotContains(planta, 'href="/ambientes/"')
 
     def test_tecnico_mexe_na_planta(self):

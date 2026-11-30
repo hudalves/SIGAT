@@ -33,7 +33,7 @@
       <span style="margin-left:auto" class="grupo">
         {% if e_admin %}<a class="btn sec" href="{% url 'inventario:ambiente_novo' %}">+ Ambiente</a>{% endif %}
         <a class="btn sec" href="{% url 'inventario:equipamento_novo' %}">+ Equipamento</a>
-        <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de fundo</a>
+        {% if e_admin %}<a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de fundo</a>{% endif %}
       </span>
       {% endif %}
     </div>
