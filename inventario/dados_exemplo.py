@@ -2,22 +2,25 @@
 
 # nome, tipo, x, y, largura, altura (em % da imagem da planta)
 AMBIENTES = [
-    ("Escrituras", "setor", 3, 2, 95, 20),
-    ("Sala do CEO", "sala", 3, 15, 20, 8),
-    ("Administrativo", "setor", 3, 22, 14, 23),
-    ("Área de serviço", "outro", 3, 45, 14, 24),
-    ("Lavabo 1", "outro", 3, 69, 7, 8),
-    ("Lavabo 2", "outro", 10, 69, 7, 8),
-    ("Firmas", "atendimento", 16, 22, 25, 40),
-    ("Lobby", "atendimento", 41, 22, 40, 18),
-    ("Recepção", "atendimento", 41, 41, 17, 22),
-    ("Sala de reunião", "sala", 81, 22, 16, 10),
-    ("Sala de servidores", "sala", 81, 32, 16, 8),
-    ("Registro civil", "atendimento", 58, 41, 39, 22),
-    ("Corredor", "outro", 41, 62, 9, 14),
-    ("Arquivo", "deposito", 50, 62, 47, 14),
-    ("Sala de TI", "sala", 50, 77, 47, 22),
+    ("Sala do CEO", "sala", 0, 0, 16, 26),
+    ("Escrituras", "setor", 16, 0, 50, 26),
+    ("Sala de reunião", "sala", 66, 0, 18, 26),
+    ("Sala de servidores", "sala", 84, 0, 16, 26),
+    ("Administrativo", "setor", 0, 26, 16, 44),
+    ("Firmas", "atendimento", 16, 26, 26, 44),
+    ("Lobby", "atendimento", 42, 26, 30, 26),
+    ("Recepção", "atendimento", 42, 52, 30, 18),
+    ("Registro civil", "atendimento", 72, 26, 28, 44),
+    ("Área de serviço", "outro", 0, 70, 16, 30),
+    ("Lavabo 1", "outro", 16, 70, 10, 15),
+    ("Lavabo 2", "outro", 16, 85, 10, 15),
+    ("Corredor", "outro", 26, 70, 8, 30),
+    ("Arquivo", "deposito", 34, 70, 30, 30),
+    ("Sala de TI", "sala", 64, 70, 36, 30),
 ]
+
+# ambiente onde ficam os equipamentos em estoque
+AMBIENTE_ESTOQUE = "Sala de TI"
 
 CATEGORIA_EXTRA = ("Servidor", "#e11d48")
 
@@ -33,7 +36,7 @@ EQUIPAMENTOS = [
     ("DEMO-121", "PC Administrativo 1", "computador", "Dell", "OptiPlex 3080", "Administrativo", 35, 25, "em_uso"),
     ("DEMO-122", "PC Administrativo 2", "computador", "Dell", "OptiPlex 3080", "Administrativo", 35, 60, "em_uso"),
     ("DEMO-123", "Impressora Administrativo", "impressora", "HP", "LaserJet M428", "Administrativo", 70, 80, "em_uso"),
-    ("DEMO-130", "Notebook reserva", "notebook", "Lenovo", "ThinkPad E14", "Área de serviço", 50, 50, "estoque"),
+    ("DEMO-130", "Notebook reserva", "notebook", "Lenovo", "ThinkPad E14", "Sala de TI", 50, 78, "estoque"),
     ("DEMO-141", "PC Firmas 1", "computador", "Dell", "OptiPlex 3080", "Firmas", 25, 25, "em_uso"),
     ("DEMO-142", "PC Firmas 2", "computador", "Dell", "OptiPlex 3080", "Firmas", 65, 25, "em_uso"),
     ("DEMO-143", "Leitor biométrico", "periferico", "Suprema", "BioMini", "Firmas", 25, 60, "em_uso"),

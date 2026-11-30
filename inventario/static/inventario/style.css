@@ -143,15 +143,13 @@ dt { font-weight:600; color:var(--suave); font-size:.88rem; } dd { margin:0; }
 .chip .pt { width:11px; height:11px; border-radius:50%; }
 .dica { background:#fff4da; border:1px solid #f3d38c; padding:.5rem .8rem; border-radius:10px; font-size:.88rem; margin:0 0 .7rem; }
 .planta-wrap { overflow:auto; border-radius:12px; background:#eef2f8; border:1px solid var(--borda); display:flex; justify-content:center; padding:10px; }
-.planta { position:relative; flex:0 0 auto; width:100%; aspect-ratio:16/10; background:#fff; border-radius:6px; box-shadow:0 6px 24px rgba(15,39,68,.18); background-image:linear-gradient(#eef1f6 1px,transparent 1px),linear-gradient(90deg,#eef1f6 1px,transparent 1px); background-size:5% 5%; }
+.planta { position:relative; flex:0 0 auto; width:100%; aspect-ratio:29/20; background:#fff; border-radius:6px; box-shadow:0 6px 24px rgba(15,39,68,.18); background-image:linear-gradient(#eef1f6 1px,transparent 1px),linear-gradient(90deg,#eef1f6 1px,transparent 1px); background-size:5% 5%; }
 .planta.com-fundo { background-color:#fff; background-size:100% 100%; background-repeat:no-repeat; background-image:none; }
 .sala { position:absolute; border:2px solid var(--c,#6c8ebf); background:color-mix(in srgb,var(--c,#6c8ebf) 14%,transparent); border-radius:6px; cursor:pointer; user-select:none; transition:background .15s, box-shadow .15s; }
 .sala:hover { background:color-mix(in srgb,var(--c,#6c8ebf) 30%,transparent); z-index:2; }
 .sala.tipo-setor { --c:#3b82f6; } .sala.tipo-sala { --c:#10b981; } .sala.tipo-atendimento { --c:#f59e0b; } .sala.tipo-deposito { --c:#8b5cf6; } .sala.tipo-outro { --c:#94a3b8; }
 .sala .nome { position:absolute; left:4px; top:3px; max-width:calc(100% - 8px); font-size:.68rem; font-weight:700; color:#16202e; background:rgba(255,255,255,.88); padding:1px 6px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; box-shadow:0 1px 2px rgba(0,0,0,.15); }
 .sala.sel { box-shadow:0 0 0 3px rgba(37,99,235,.5); background:color-mix(in srgb,var(--azul) 22%,transparent); z-index:3; border-color:var(--azul); }
-.planta:not(.editando) .sala:not(.sel):not(:hover) { border-color:transparent; background:transparent; }
-.planta.mostrar-areas:not(.editando) .sala { border-color:var(--c); background:color-mix(in srgb,var(--c) 14%,transparent); }
 .sala.calor-1 { background:color-mix(in srgb,var(--ambar) 26%,transparent) !important; border-color:var(--ambar) !important; }
 .sala.calor-2 { background:color-mix(in srgb,#f97316 34%,transparent) !important; border-color:#f97316 !important; }
 .sala.calor-3 { background:color-mix(in srgb,var(--vermelho) 38%,transparent) !important; border-color:var(--vermelho) !important; }
@@ -214,3 +212,40 @@ dt { font-weight:600; color:var(--suave); font-size:.88rem; } dd { margin:0; }
 .sala .nome { display:none; }
 .sala:hover .nome, .sala.sel .nome, .planta.mostrar-areas .nome, .planta.editando .nome { display:block; z-index:4; max-width:none; }
 .planta-wrap { padding:14px; }
+
+/* ===== Planta desenhada a partir dos ambientes (estilo planta baixa) ===== */
+.planta { background:#f8fafc; border:5px solid #334155; border-radius:4px; background-image:none; box-shadow:0 8px 28px rgba(15,39,68,.22); }
+.sala { border:2px solid #475569; border-radius:0; background:var(--piso,#e2e8f0); background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px); }
+.sala.tipo-setor { --piso:#dbeafe; --c:#3b82f6; } .sala.tipo-sala { --piso:#d1fae5; --c:#10b981; } .sala.tipo-atendimento { --piso:#fef3c7; --c:#f59e0b; }
+.sala.tipo-deposito { --piso:#ede9fe; --c:#8b5cf6; } .sala.tipo-outro { --piso:#e2e8f0; --c:#94a3b8; }
+.sala:hover { background-color:color-mix(in srgb,var(--piso) 70%,#fff); }
+.sala.sel { border-color:var(--azul); box-shadow:inset 0 0 0 3px var(--azul); z-index:3; background-color:var(--piso); }
+.sala .nome, .sala:hover .nome, .sala.sel .nome, .planta.editando .nome { display:block; position:absolute; left:50%; top:5px; transform:translateX(-50%); max-width:calc(100% - 10px); font-size:.72rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:#1e293b; background:rgba(255,255,255,.92); padding:1px 8px; border-radius:999px; box-shadow:0 1px 2px rgba(0,0,0,.18); text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.sala.calor-1 { background-color:color-mix(in srgb,var(--ambar) 45%,#fff) !important; } .sala.calor-2 { background-color:color-mix(in srgb,#f97316 50%,#fff) !important; } .sala.calor-3 { background-color:color-mix(in srgb,var(--vermelho) 50%,#fff) !important; }
+.sala.calor-1, .sala.calor-2, .sala.calor-3 { border-color:#475569 !important; }
+.selo-chamados { top:auto; bottom:4px; right:4px; }
+.planta.com-fundo { background-size:100% 100%; background-repeat:no-repeat; }
+.planta.com-fundo .sala { background-color:transparent; background-image:none; border-color:rgba(30,41,59,.65); }
+.planta.com-fundo .sala:hover { background-color:rgba(255,255,255,.4); }
+.planta.com-rotulos .mk::after { font-size:.64rem; }
+
+/* ícones dos equipamentos */
+.mk { width:32px; height:32px; border-width:3px; }
+.mk svg { width:17px; height:17px; display:block; pointer-events:none; }
+.mk.sts-manutencao { box-shadow:0 0 0 3px var(--ambar), 0 2px 6px rgba(15,39,68,.5); }
+.chip .pt { width:22px; height:22px; display:inline-grid; place-items:center; color:#fff; }
+.chip .pt svg { width:13px; height:13px; }
+.cab-eq { display:flex; align-items:center; gap:.5rem; }
+.cab-eq .pt { width:30px; height:30px; border-radius:50%; display:inline-grid; place-items:center; color:#fff; flex:0 0 30px; }
+.cab-eq .pt svg { width:17px; height:17px; }
+.legenda-planta { display:flex; flex-wrap:wrap; gap:.9rem; margin-top:.7rem; font-size:.8rem; color:var(--suave); align-items:center; }
+.tipo-leg { display:inline-flex; align-items:center; gap:.35rem; }
+.tipo-leg .cor { width:16px; height:12px; border:2px solid #475569; background:var(--piso); display:inline-block; }
+.tipo-leg .cor.tipo-setor { --piso:#dbeafe; } .tipo-leg .cor.tipo-sala { --piso:#d1fae5; } .tipo-leg .cor.tipo-atendimento { --piso:#fef3c7; } .tipo-leg .cor.tipo-deposito { --piso:#ede9fe; } .tipo-leg .cor.tipo-outro { --piso:#e2e8f0; }
+.selo-ex { display:inline-block; background:var(--vermelho); color:#fff; font-size:.66rem; font-weight:700; font-style:normal; border-radius:999px; padding:0 6px; margin-right:.25rem; }
+@media (max-width:820px) { .mk { width:26px; height:26px; } .mk svg { width:14px; height:14px; } .sala .nome { font-size:.55rem; padding:0 4px; } }
+
+.sala .nome, .sala:hover .nome, .sala.sel .nome, .planta.editando .nome { white-space:normal; text-align:center; line-height:1.15; font-size:.66rem; border-radius:8px; padding:1px 6px; overflow:hidden; overflow-wrap:anywhere; width:max-content; }
+.planta-layout { grid-template-columns:minmax(0,1fr) 300px; }
+.sala .nome, .sala:hover .nome, .sala.sel .nome, .planta.editando .nome { overflow-wrap:normal; max-width:none; font-size:.6rem; padding:1px 4px; }
+@media (min-width:1100px) { .sala .nome, .sala:hover .nome, .sala.sel .nome, .planta.editando .nome { font-size:.66rem; } }

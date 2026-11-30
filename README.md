@@ -93,6 +93,6 @@ proporção da imagem e, no **Modo edição**, ambientes e equipamentos são arr
 ## Planta de exemplo do cartório (demonstração)
 
 ```
-python manage.py seed_cartorio_demo --imagem
+python manage.py seed_cartorio_demo
 ```
-Carrega 15 ambientes, 25 equipamentos e 3 chamados fictícios sobre a planta de exemplo (idempotente).
+Rodar de novo também reposiciona os itens de exemplo. Carrega 15 ambientes, 25 equipamentos e 3 chamados fictícios sobre a planta de exemplo (idempotente).

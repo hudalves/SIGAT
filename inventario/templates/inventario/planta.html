@@ -24,7 +24,7 @@
       <span id="contagem" class="status"></span><span id="planta-status" class="status"></span>
     </div>
     <div class="barra">
-      <label class="chave"><input type="checkbox" id="areas"><span class="trilho"></span>Mostrar ambientes</label>
+      <label class="chave" id="ref-rotulo" hidden><input type="checkbox" id="ref"><span class="trilho"></span>Imagem de referência</label>
       <label class="chave"><input type="checkbox" id="rotulos"><span class="trilho"></span>Patrimônios</label>
       <label class="chave"><input type="checkbox" id="calor"><span class="trilho"></span>Mapa de chamados</label>
       {% if pode_editar %}<label class="chave"><input type="checkbox" id="modo-edicao"><span class="trilho"></span>Modo edição</label>{% endif %}
@@ -32,14 +32,15 @@
       <span style="margin-left:auto" class="grupo">
         <a class="btn sec" href="{% url 'inventario:ambiente_novo' %}">+ Ambiente</a>
         <a class="btn sec" href="{% url 'inventario:equipamento_novo' %}">+ Equipamento</a>
-        <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de fundo</a>
+        <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de referência</a>
       </span>
       {% endif %}
     </div>
     <div class="camadas" id="legenda"><span class="rot">Camadas</span></div>
     <p class="dica" id="dica-edicao" hidden>Modo edição: arraste um ambiente para mover, use o canto laranja para redimensionar e arraste um equipamento para posicioná-lo ou mudá-lo de ambiente.</p>
     <div id="planta-wrap" class="planta-wrap"><div id="planta" class="planta"></div></div>
-    <p class="legenda-status"><span><i class="anel st-em_uso"></i>Em uso</span><span><i class="anel st-estoque"></i>Em estoque</span><span><i class="anel st-manutencao"></i>Em manutenção</span><span>Passe o mouse num equipamento para ver os dados; clique para abrir o painel.</span></p>
+    <div class="legenda-planta" id="legenda-planta"></div>
+    <p class="legenda-status"><span><i class="anel st-em_uso"></i>Em uso</span><span><i class="anel st-estoque"></i>Em estoque</span><span><i class="anel st-manutencao"></i>Em manutenção (pisca)</span><span><i class="selo-ex">2</i>Chamados abertos no ambiente</span><span>Passe o mouse num ícone para ver os dados; clique para abrir o painel.</span></p>
   </section>
   <aside class="lateral-planta">
     <div class="abas"><button type="button" class="ativa" data-aba="amb">Ambientes</button><button type="button" data-aba="det">Detalhes</button></div>

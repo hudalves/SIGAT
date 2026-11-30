@@ -316,7 +316,9 @@ class PlantaView(TemplateView):
                 "ambiente": reverse("inventario:planta_ambiente_pos", args=[0]),
                 "equipamento": reverse("inventario:planta_equipamento_pos", args=[0]),
                 "chamado_novo": reverse("inventario:chamado_novo", args=[0]),
+                "ambiente_editar": reverse("inventario:ambiente_editar", args=[0]),
             },
+            "estoque": (lambda a: a.pk if a else None)(Ambiente.do_estoque()),
         }
         return ctx
 
@@ -372,7 +374,11 @@ def planta_equipamento_posicao(request, pk):
             return JsonResponse({"erro": "ambiente inválido"}, status=400)
     with transaction.atomic():
         if novo is not None:
-            equipamento.mover_para(novo, "Movido na planta", usuario=request.user)
+            novo_status = None
+            estoque = Ambiente.do_estoque()
+            if equipamento.status == Equipamento.Status.ESTOQUE and estoque and novo.pk != estoque.pk:
+                novo_status = Equipamento.Status.EM_USO  # saiu do estoque: passa a estar em uso
+            equipamento.mover_para(novo, "Movido na planta", novo_status=novo_status, usuario=request.user)
         equipamento.planta_x, equipamento.planta_y = x, y
         equipamento.save(update_fields=["planta_x", "planta_y", "atualizado_em"])
     return JsonResponse({"ok": True})
@@ -441,7 +447,12 @@ def filtrar_equipamentos(params):
         )
     if categoria:
         qs = qs.filter(categoria=categoria)
-    if not params.get("inativos"):
+    status = params.get("status", "")
+    if params.get("inativos") or status == "todos":
+        pass  # tudo, inclusive inativos
+    elif status in dict(Equipamento.Status.choices):
+        qs = qs.filter(status=status)  # inclusive "inativo": só os inativos
+    else:
         qs = qs.exclude(status=Equipamento.Status.INATIVO)
     return qs
 
@@ -462,6 +473,9 @@ class EquipamentoListView(ListView):
         ctx["q"] = self.request.GET.get("q", "")
         ctx["categoria_sel"] = self.request.GET.get("categoria", "")
         ctx["inativos"] = bool(self.request.GET.get("inativos"))
+        status = self.request.GET.get("status", "")
+        ctx["status_sel"] = "todos" if ctx["inativos"] else status
+        ctx["status_opcoes"] = list(Equipamento.Status.choices)
         ctx["categorias"] = [(valor, rotulo) for valor, rotulo, _ in catalogo_categorias()]
         return ctx
 
@@ -490,7 +504,11 @@ class EquipamentoCreateView(EditorRequeridoMixin, CreateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Equipamento cadastrado com sucesso.")
-        return super().form_valid(form)
+        resposta = super().form_valid(form)
+        destino = self.object.garantir_local_do_estoque(self.request.user)
+        if destino:
+            messages.info(self.request, f"Como está em estoque, o equipamento foi colocado em {destino}.")
+        return resposta
 
 
 class EquipamentoUpdateView(EditorRequeridoMixin, UpdateView):
@@ -515,6 +533,9 @@ class EquipamentoUpdateView(EditorRequeridoMixin, UpdateView):
             self.object.planta_x = self.object.planta_y = None
             self.object.save(update_fields=["planta_x", "planta_y"])
         messages.success(self.request, "Equipamento atualizado.")
+        destino = self.object.garantir_local_do_estoque(self.request.user)
+        if destino:
+            messages.info(self.request, f"Como está em estoque, o equipamento foi movido para {destino}.")
         return resposta
 
 
@@ -569,6 +590,27 @@ class EquipamentoMoverView(EditorRequeridoMixin, View):
             novo_status=form.cleaned_data["status"] or None, usuario=request.user,
         )
         messages.success(request, f"{equipamento.patrimonio} foi movido para {destino}.")
+        equipamento.garantir_local_do_estoque(request.user)
+        return redirect(equipamento.get_absolute_url())
+
+
+class EquipamentoEstoqueView(EditorRequeridoMixin, View):
+    """Envia o equipamento para o estoque (vai para a Sala de TI) ou o devolve ao uso (continua lá até ser arrastado na planta)."""
+
+    def post(self, request, pk):
+        equipamento = get_object_or_404(Equipamento, pk=pk)
+        if equipamento.esta_inativo:
+            messages.error(request, "Equipamento inativo não pode ser movimentado.")
+        elif request.POST.get("acao") == "uso":
+            equipamento.mudar_status(Equipamento.Status.EM_USO, "Retirado do estoque", request.user)
+            messages.success(request, f"{equipamento.patrimonio} agora está em uso. Arraste-o na planta para o ambiente onde ele vai ficar.")
+        else:
+            estoque = Ambiente.do_estoque()
+            if estoque is None:
+                messages.error(request, "Defina qual ambiente é o do estoque (marque a opção na edição do ambiente, por exemplo a Sala de TI).")
+            else:
+                equipamento.mudar_status(Equipamento.Status.ESTOQUE, "Enviado ao estoque", request.user)
+                messages.success(request, f"{equipamento.patrimonio} foi enviado ao estoque ({estoque}).")
         return redirect(equipamento.get_absolute_url())
 
 

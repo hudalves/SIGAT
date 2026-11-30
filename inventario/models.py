@@ -42,6 +42,10 @@ class Ambiente(models.Model):
     planta_y = models.PositiveSmallIntegerField("posição Y na planta (%)", null=True, blank=True)
     planta_largura = models.PositiveSmallIntegerField("largura na planta (%)", null=True, blank=True)
     planta_altura = models.PositiveSmallIntegerField("altura na planta (%)", null=True, blank=True)
+    e_estoque = models.BooleanField(
+        "é o ambiente do estoque (ex.: Sala de TI)", default=False,
+        help_text="Equipamentos com status \"Em estoque\" ficam sempre neste ambiente. Só um ambiente pode ser o do estoque.",
+    )
 
     class Meta:
         ordering = ["nome"]
@@ -50,6 +54,16 @@ class Ambiente(models.Model):
 
     def __str__(self):
         return self.nome
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.e_estoque:  # só um ambiente de estoque
+            Ambiente.objects.exclude(pk=self.pk).filter(e_estoque=True).update(e_estoque=False)
+
+    @classmethod
+    def do_estoque(cls):
+        """Ambiente onde ficam os equipamentos em estoque: o marcado como estoque ou, na falta, "Sala de TI"."""
+        return cls.objects.filter(e_estoque=True).first() or cls.objects.filter(nome__iexact="Sala de TI").first()
 
 
 class CategoriaPersonalizada(models.Model):
@@ -146,7 +160,18 @@ class Equipamento(models.Model):
         )
         self.status = novo_status
         self.save(update_fields=["status", "atualizado_em"])
+        self.garantir_local_do_estoque(usuario)
         return movimentacao
+
+    def garantir_local_do_estoque(self, usuario=None):
+        """Regra do estoque: equipamento "Em estoque" fica no ambiente do estoque (Sala de TI). Retorna o ambiente, se moveu."""
+        if self.status != self.Status.ESTOQUE:
+            return None
+        destino = Ambiente.do_estoque()
+        if destino is None or destino.pk == self.ambiente_id:
+            return None
+        self.mover_para(destino, "Enviado ao estoque (movido para o ambiente do estoque)", usuario=usuario)
+        return destino
 
     def mover_para(self, destino, observacao="", novo_status=None, usuario=None):
         """US09 — troca o ambiente (e, se pedido, o status) e registra tudo no histórico de movimentação."""

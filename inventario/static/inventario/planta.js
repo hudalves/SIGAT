@@ -20,11 +20,12 @@
   var zoomReset = document.getElementById("zoom-reset");
   var telaCheia = document.getElementById("tela-cheia");
   var zoom = 1;
-  var areasToggle = document.getElementById("areas");
+  var refToggle = document.getElementById("ref");
+  var refRotulo = document.getElementById("ref-rotulo");
   var calorToggle = document.getElementById("calor");
   var abas = document.querySelectorAll(".abas button");
   var aba = "amb";
-  var proporcao = 16 / 10;
+  var proporcao = 29 / 20, proporcaoRef = 0;
   var tip = null;
 
   var AMB = dados.ambientes;
@@ -33,6 +34,21 @@
   var ocultas = {};
   var selecionado = null; // {tipo: "eq" | "amb", id: n}
   var suprimirClick = false;
+
+  // Ícones das categorias (desenho simples, fácil de reconhecer). Categorias novas usam o ícone de caixa.
+  var ICONES = {
+    computador: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 7h6M12 17.5h.01"/>',
+    monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/>',
+    notebook: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/>',
+    impressora: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/>',
+    rede: '<rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M8.5 10.5a5 5 0 0 1 7 0M6 8a8.5 8.5 0 0 1 12 0"/>',
+    periferico: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v6"/>',
+    servidor: '<rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/>',
+    outro: '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>'
+  };
+  function icone(cat) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONES[cat] || ICONES.outro) + "</svg>";
+  }
 
   function el(tag, cls, texto) {
     var e = document.createElement(tag);
@@ -86,7 +102,7 @@
   function criarMarcador(e) {
     var mk = el("i", "mk sts-" + e.status);
     mk.style.background = e.categoria_cor || "#757575";
-    mk.textContent = (e.categoria_label || "?").charAt(0).toUpperCase();
+    mk.innerHTML = icone(e.categoria);
     mk.dataset.rot = e.patrimonio;
     mk.dataset.id = e.id;
     mk.title = e.patrimonio + " — " + (e.nome || e.modelo);
@@ -258,7 +274,10 @@
     if (selecionado.tipo === "eq") {
       var e = eqPorId(selecionado.id);
       if (!e) { selecionado = null; renderPainel(); return; }
-      painel.appendChild(el("h2", null, e.patrimonio + (e.nome ? " — " + e.nome : "")));
+      var cab = el("h2", "cab-eq");
+      var ic = el("i", "pt"); ic.style.background = e.categoria_cor || "#757575"; ic.innerHTML = icone(e.categoria);
+      cab.appendChild(ic); cab.appendChild(document.createTextNode(" " + e.patrimonio + (e.nome ? " — " + e.nome : "")));
+      painel.appendChild(cab);
       var dl = el("dl");
       [["Categoria", e.categoria_label], ["Fabricante", e.fabricante], ["Modelo", e.modelo], ["Número de série", e.numero_serie], ["Status", e.status_label], ["Ambiente", ambPorId(e.ambiente).nome], ["Observações", e.observacoes || "—"], ["Chamados em aberto", String(e.chamados_abertos || 0)]].forEach(function (p) {
         dl.appendChild(el("dt", null, p[0]));
@@ -278,7 +297,13 @@
     } else {
       var am = ambPorId(selecionado.id);
       if (!am) { selecionado = null; renderPainel(); return; }
-      painel.appendChild(el("h2", null, am.nome + " (" + am.tipo + ")"));
+      painel.appendChild(el("h2", null, am.nome + " (" + am.tipo + ")" + (am.id === dados.estoque ? " · estoque" : "")));
+      if (dados.pode_editar) {
+        var ed = el("a", "btn sec", "Editar ambiente");
+        ed.href = dados.urls.ambiente_editar.replace("/0/", "/" + am.id + "/");
+        ed.style.marginBottom = ".8rem";
+        painel.appendChild(ed);
+      }
       var itens = EQ.filter(function (x) { return x.ambiente === am.id; });
       if (!itens.length) {
         painel.appendChild(el("p", "vazio", "Nenhum equipamento associado a este ambiente."));
@@ -328,6 +353,7 @@
     chip.type = "button";
     var cor = el("i", "pt");
     cor.style.background = c[2] || "#757575";
+    cor.innerHTML = icone(c[0]);
     chip.appendChild(cor);
     chip.appendChild(document.createTextNode(" " + c[1]));
     chip.addEventListener("click", function () {
@@ -372,27 +398,34 @@
     else if (cartao.requestFullscreen) { cartao.requestFullscreen(); }
   });
 
-  // Imagem real da planta como fundo: o quadro ganha a proporção da imagem.
-  function pronto() { aplicarZoom(); render(); }
-  if (dados.fundo && dados.fundo.url) {
-    plan.classList.add("com-fundo");
-    plan.style.backgroundImage = 'url("' + dados.fundo.url + '")';
-    var imagem = new Image();
-    imagem.onload = function () {
-      if (imagem.naturalWidth && imagem.naturalHeight) {
-        proporcao = imagem.naturalWidth / imagem.naturalHeight;
-        plan.style.aspectRatio = imagem.naturalWidth + " / " + imagem.naturalHeight;
-      }
-      aplicarZoom();
-    };
-    imagem.src = dados.fundo.url;
-  } else {
-    areasToggle.checked = true;
-    plan.classList.add("mostrar-areas");
+  // A planta é desenhada a partir dos ambientes. A imagem enviada vira só uma referência opcional por baixo.
+  function pronto() { aplicarZoom(); render(); legendaPlanta(); }
+  function legendaPlanta() {
+    var box = document.getElementById("legenda-planta");
+    if (!box) return;
+    box.innerHTML = "";
+    [["setor", "Setor"], ["sala", "Sala"], ["atendimento", "Atendimento"], ["deposito", "Depósito"], ["outro", "Outros"]].forEach(function (t) {
+      var sp = el("span", "tipo-leg"); sp.appendChild(el("i", "cor tipo-" + t[0])); sp.appendChild(document.createTextNode(t[1])); box.appendChild(sp);
+    });
   }
-  areasToggle.addEventListener("change", function () { plan.classList.toggle("mostrar-areas", areasToggle.checked); });
-  calorToggle.addEventListener("change", render);
+  if (dados.fundo && dados.fundo.url) {
+    refRotulo.hidden = false;
+    var imagem = new Image();
+    imagem.onload = function () { proporcaoRef = imagem.naturalWidth / imagem.naturalHeight; };
+    imagem.src = dados.fundo.url;
+    refToggle.addEventListener("change", function () {
+      plan.classList.toggle("com-fundo", refToggle.checked);
+      plan.style.backgroundImage = refToggle.checked ? 'url("' + dados.fundo.url + '")' : "";
+      proporcao = refToggle.checked && proporcaoRef ? proporcaoRef : 29 / 20;
+      plan.style.aspectRatio = refToggle.checked && proporcaoRef ? proporcaoRef : "29 / 20";
+      aplicarZoom();
+    });
+  }
   abas.forEach(function (b) { b.addEventListener("click", function () { aba = b.dataset.aba; renderPainel(); }); });
+  calorToggle.addEventListener("change", render);
+
+  var ver = parseInt(new URLSearchParams(location.search).get("ver"), 10);
+  if (ver && eqPorId(ver)) { selecionado = { tipo: "eq", id: ver }; aba = "det"; }
 
   pronto();
 })();

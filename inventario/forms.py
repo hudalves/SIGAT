@@ -33,7 +33,7 @@ class UsuarioCriarForm(UserCreationForm):
 class AmbienteForm(forms.ModelForm):
     class Meta:
         model = Ambiente
-        fields = ["nome", "tipo", "descricao", "planta_x", "planta_y", "planta_largura", "planta_altura"]
+        fields = ["nome", "tipo", "descricao", "planta_x", "planta_y", "planta_largura", "planta_altura", "e_estoque"]
         widgets = {
             "descricao": forms.Textarea(attrs={"rows": 3}),
             "planta_x": forms.NumberInput(attrs={"min": 0, "max": 100}),

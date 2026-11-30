@@ -11,10 +11,16 @@
         {% for valor, rotulo in categorias %}<option value="{{ valor }}" {% if valor == categoria_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
       </select>
     </div>
-    <div><label><input type="checkbox" name="inativos" value="1" {% if inativos %}checked{% endif %}> Mostrar inativos</label></div>
+    <div><label>Situação</label>
+      <select name="status">
+        <option value="">Ativos (todos menos inativos)</option>
+        {% for valor, rotulo in status_opcoes %}<option value="{{ valor }}" {% if valor == status_sel %}selected{% endif %}>{% if valor == "inativo" %}Somente inativos{% else %}{{ rotulo }}{% endif %}</option>{% endfor %}
+        <option value="todos" {% if status_sel == "todos" %}selected{% endif %}>Todos, inclusive inativos</option>
+      </select>
+    </div>
     <button class="btn" type="submit">Filtrar</button>
     {% if pode_editar %}<a class="btn" href="{% url 'inventario:equipamento_novo' %}">+ Novo equipamento</a>{% endif %}
-    <a class="btn sec" href="{% url 'inventario:equipamento_csv' %}?q={{ q|urlencode }}&categoria={{ categoria_sel|urlencode }}{% if inativos %}&inativos=1{% endif %}">Exportar CSV</a>
+    <a class="btn sec" href="{% url 'inventario:equipamento_csv' %}?q={{ q|urlencode }}&categoria={{ categoria_sel|urlencode }}&status={{ status_sel|urlencode }}">Exportar CSV</a>
   </form>
   {% if equipamentos %}
   <div class="tabela-scroll"><table>
@@ -31,9 +37,9 @@
   </table></div>
   {% if is_paginated %}
   <p>
-    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&categoria={{ categoria_sel }}{% if inativos %}&inativos=1{% endif %}">« Anterior</a>{% endif %}
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&categoria={{ categoria_sel }}&status={{ status_sel|urlencode }}">« Anterior</a>{% endif %}
     Página {{ page_obj.number }} de {{ paginator.num_pages }}
-    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q }}&categoria={{ categoria_sel }}{% if inativos %}&inativos=1{% endif %}">Próxima »</a>{% endif %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q }}&categoria={{ categoria_sel }}&status={{ status_sel|urlencode }}">Próxima »</a>{% endif %}
   </p>
   {% endif %}
   {% else %}<p class="vazio">Nenhum equipamento encontrado.</p>{% endif %}

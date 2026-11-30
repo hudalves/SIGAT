@@ -14,7 +14,7 @@ class Command(BaseCommand):
     help = "Carrega a planta de exemplo do cartório (ambientes, equipamentos e chamados fictícios)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--imagem", action="store_true", help="Também define a imagem de exemplo como fundo da planta.")
+        parser.add_argument("--imagem", action="store_true", help="Opcional: envia a planta desenhada à mão como imagem de referência.")
 
     def handle(self, *args, **opts):
         CategoriaPersonalizada.objects.get_or_create(
@@ -23,14 +23,19 @@ class Command(BaseCommand):
         for nome, tipo, x, y, w, h in d.AMBIENTES:
             a, _ = Ambiente.objects.get_or_create(nome=nome, defaults={"tipo": tipo})
             a.planta_x, a.planta_y, a.planta_largura, a.planta_altura = x, y, w, h
+            a.tipo = tipo
+            a.e_estoque = nome == d.AMBIENTE_ESTOQUE
             a.save()
             amb[nome] = a
         novos = 0
         for pat, nome, cat, fab, mod, ambiente, x, y, status in d.EQUIPAMENTOS:
-            _, criado = Equipamento.objects.get_or_create(patrimonio=pat, defaults=dict(
+            eq, criado = Equipamento.objects.get_or_create(patrimonio=pat, defaults=dict(
                 nome=nome, categoria=cat, fabricante=fab, modelo=mod, numero_serie="SN-" + pat,
                 status="em_uso" if status == "manutencao" else status, ambiente=amb[ambiente], planta_x=x, planta_y=y))
             novos += int(criado)
+            if not criado:  # rodar de novo atualiza só o lugar na planta (não mexe no status)
+                eq.ambiente, eq.planta_x, eq.planta_y = amb[ambiente], x, y
+                eq.save(update_fields=["ambiente", "planta_x", "planta_y"])
         usuario = get_user_model().objects.filter(is_superuser=True).first()
         for pat, texto, prio, iniciar in d.CHAMADOS:
             eq = Equipamento.objects.get(patrimonio=pat)

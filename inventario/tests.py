@@ -1340,3 +1340,57 @@ class SeedCartorioDemoTests(TestCase):
         self.assertEqual(Equipamento.objects.count(), 25)
         self.assertEqual(Chamado.objects.count(), 3)
         self.assertEqual(Equipamento.objects.get(patrimonio="DEMO-104").status, "manutencao")
+
+
+class EstoqueEFiltroTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.ti = Ambiente.objects.create(nome="Sala de TI", tipo="sala", e_estoque=True)
+        self.sala = criar_ambiente("Sala X")
+        self.eq = novo_equipamento(self.sala, patrimonio="ES01")
+
+    def test_so_um_ambiente_de_estoque(self):
+        outro = Ambiente.objects.create(nome="Outra", tipo="sala", e_estoque=True)
+        self.ti.refresh_from_db()
+        self.assertFalse(self.ti.e_estoque)
+        self.assertEqual(Ambiente.do_estoque(), outro)
+
+    def test_enviar_para_estoque_move_para_a_sala_de_ti(self):
+        self.client.post(reverse("inventario:equipamento_estoque", args=[self.eq.pk]), {"acao": "estoque"})
+        self.eq.refresh_from_db()
+        self.assertEqual((self.eq.status, self.eq.ambiente), ("estoque", self.ti))
+        self.assertTrue(self.eq.movimentacoes.filter(destino=self.ti).exists())
+
+    def test_editar_status_para_estoque_tambem_move(self):
+        dados = dados_equipamento(self.sala, patrimonio="ES01", status="estoque")
+        self.client.post(reverse("inventario:equipamento_editar", args=[self.eq.pk]), dados)
+        self.eq.refresh_from_db()
+        self.assertEqual(self.eq.ambiente, self.ti)
+
+    def test_arrastar_do_estoque_para_outra_sala_poe_em_uso(self):
+        self.eq.mudar_status("estoque", "t", None)
+        self.client.post(reverse("inventario:planta_equipamento_pos", args=[self.eq.pk]),
+                         json.dumps({"x": 10, "y": 10, "ambiente": self.sala.pk}), content_type="application/json")
+        self.eq.refresh_from_db()
+        self.assertEqual((self.eq.status, self.eq.ambiente), ("em_uso", self.sala))
+
+    def test_retirar_do_estoque_mantem_na_sala_de_ti(self):
+        self.eq.mudar_status("estoque", "t", None)
+        self.client.post(reverse("inventario:equipamento_estoque", args=[self.eq.pk]), {"acao": "uso"})
+        self.eq.refresh_from_db()
+        self.assertEqual((self.eq.status, self.eq.ambiente), ("em_uso", self.ti))
+
+    def test_usuario_comum_nao_envia_para_estoque(self):
+        criar_usuario("comum")
+        self.client.logout(); self.client.login(username="comum", password=SENHA)
+        resp = self.client.post(reverse("inventario:equipamento_estoque", args=[self.eq.pk]), {"acao": "estoque"})
+        self.assertEqual(resp.status_code, 403)
+
+    def test_filtro_somente_inativos_e_todos(self):
+        ina = novo_equipamento(self.sala, patrimonio="ES02", status="inativo")
+        url = reverse("inventario:equipamento_lista")
+        pats = lambda p: {e.patrimonio for e in self.client.get(url, p).context["equipamentos"]}
+        self.assertEqual(pats({}), {"ES01"})
+        self.assertEqual(pats({"status": "inativo"}), {"ES02"})
+        self.assertEqual(pats({"status": "todos"}), {"ES01", "ES02"})
+        self.assertEqual(pats({"inativos": "1"}), {"ES01", "ES02"})
