@@ -18,9 +18,9 @@
     <a class="btn sec" href="{% url 'inventario:equipamento_editar' equipamento.pk %}">Editar</a>
     {% if not equipamento.esta_inativo %}
     <form method="post" action="{% url 'inventario:equipamento_estoque' equipamento.pk %}">{% csrf_token %}
-      {% if equipamento.status == "estoque" %}<input type="hidden" name="acao" value="uso"><button class="btn sec" type="submit">Retirar do estoque</button>
-      {% else %}<input type="hidden" name="acao" value="estoque"><button class="btn sec" type="submit">Enviar para o estoque</button>{% endif %}
+      {% if equipamento.status != "estoque" %}<input type="hidden" name="acao" value="estoque"><button class="btn sec" type="submit">Enviar para o estoque</button>{% endif %}
     </form>
+    {% if equipamento.status == "estoque" %}<a class="btn sec" href="{% url 'inventario:equipamento_retirar_estoque' equipamento.pk %}">Retirar do estoque…</a>{% endif %}
     {% endif %}
     <a class="btn sec" href="{% url 'inventario:manutencao_nova' equipamento.pk %}">Registrar manutenção</a>
     {% if not equipamento.esta_inativo %}<a class="btn perigo" href="{% url 'inventario:equipamento_inativar' equipamento.pk %}">Inativar</a>{% endif %}
@@ -68,6 +68,7 @@
 </div>
 {% endif %}
 
+{% if pode_editar %}
 <div class="card">
   <h1>Histórico de movimentação</h1>
   <p class="vazio">Mudanças de ambiente e de status (inclusive quando o equipamento entra ou sai de manutenção).</p>
@@ -88,4 +89,5 @@
   </table></div>
   {% else %}<p class="vazio">Nenhuma movimentação registrada para este equipamento.</p>{% endif %}
 </div>
+{% endif %}
 {% endblock %}

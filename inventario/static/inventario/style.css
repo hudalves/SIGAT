@@ -249,3 +249,51 @@ dt { font-weight:600; color:var(--suave); font-size:.88rem; } dd { margin:0; }
 .planta-layout { grid-template-columns:minmax(0,1fr) 300px; }
 .sala .nome, .sala:hover .nome, .sala.sel .nome, .planta.editando .nome { overflow-wrap:normal; max-width:none; font-size:.6rem; padding:1px 4px; }
 @media (min-width:1100px) { .sala .nome, .sala:hover .nome, .sala.sel .nome, .planta.editando .nome { font-size:.66rem; } }
+
+/* ===== Planta com desenho de fundo: os ambientes são áreas clicáveis por cima ===== */
+.planta.com-fundo { background-color:#f4f6fb; background-size:100% 100%; background-repeat:no-repeat; border:0; border-radius:6px; box-shadow:none; }
+.planta.com-fundo .sala { border:1.5px solid transparent; border-radius:2px; background:transparent; background-image:none; }
+.planta.com-fundo .sala:hover { background:rgba(37,99,235,.10); border-color:rgba(37,99,235,.55); }
+.planta.com-fundo.mostrar-areas .sala { border:1.5px dashed var(--c); background:color-mix(in srgb,var(--c) 14%,transparent); }
+.planta.com-fundo .sala.sel { border:2px solid var(--azul); background:rgba(37,99,235,.14); box-shadow:none; }
+.planta.com-fundo .sala.calor-1 { background-color:rgba(245,158,11,.34) !important; border-color:rgba(245,158,11,.9) !important; }
+.planta.com-fundo .sala.calor-2 { background-color:rgba(249,115,22,.40) !important; border-color:rgba(249,115,22,.95) !important; }
+.planta.com-fundo .sala.calor-3 { background-color:rgba(220,38,38,.42) !important; border-color:rgba(220,38,38,.95) !important; }
+.planta.com-fundo .sala .nome { background:rgba(255,255,255,.88); box-shadow:0 1px 3px rgba(15,39,68,.3); }
+.planta.editando.com-fundo .sala { outline:2px dashed var(--ambar); background:rgba(245,158,11,.10); }
+
+/* ===== Seletor de ícones (categorias) ===== */
+.icone-picker { display:grid; width:100%; grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:.4rem; margin-top:.3rem; --cor:#2563eb; }
+.ic-opt { position:relative; margin:0; cursor:pointer; }
+.ic-opt input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.ic-box { display:flex; flex-direction:column; align-items:center; gap:.2rem; padding:.55rem .3rem; border:1px solid var(--borda); border-radius:12px; background:#fff; color:var(--cor); text-align:center; transition:background .12s, border-color .12s; }
+.ic-box svg { width:26px; height:26px; }
+.ic-box em { font-style:normal; font-size:.68rem; font-weight:600; color:var(--suave); line-height:1.15; }
+.ic-opt:hover .ic-box { background:var(--azul-claro); }
+.ic-opt input:checked + .ic-box { border-color:var(--azul); box-shadow:0 0 0 2px rgba(37,99,235,.35); background:var(--azul-claro); }
+.ic-opt input:focus-visible + .ic-box { outline:3px solid var(--ambar); outline-offset:2px; }
+.ic-mini { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:#64748b; color:#fff; vertical-align:middle; margin-right:.3rem; }
+.ic-mini svg { width:14px; height:14px; }
+.padrao-lista .badge { margin:0 .25rem .35rem 0; padding-left:.3rem; }
+.padrao-lista .badge::before { display:none; }
+
+.sala.estreita .nome, .sala.estreita:hover .nome, .sala.estreita.sel .nome, .planta.editando .sala.estreita .nome { font-size:.52rem; padding:0 3px; width:auto; max-width:calc(100% - 2px); line-height:1.1; letter-spacing:0; white-space:normal; text-align:center; top:2px; }
+
+.planta .sala.rot-baixo .nome { top:auto; bottom:5px; }
+form.formulario > p:has(.icone-picker) { grid-column:1/-1; }
+
+/* celular e tablet: planta em cima, painel embaixo (precisa vir depois da regra de 2 colunas) */
+@media (max-width:1000px) { .planta-layout { grid-template-columns:minmax(0,1fr); } .lateral-planta { position:static; } }
+@media (max-width:820px) {
+  .planta-wrap { padding:6px; }
+  .legenda-status span { display:inline-flex; margin-right:.6rem; }
+}
+@media (max-width:820px) {
+  .planta-wrap { justify-content:flex-start; -webkit-overflow-scrolling:touch; }
+  .planta.com-fundo { min-width:600px; }
+}
+
+.planta.com-rotulos .mk.rot-dir::after { top:50%; left:100%; transform:translateY(-50%); margin:0 0 0 3px; }
+.planta.com-rotulos .mk.rot-esq::after { top:50%; left:auto; right:100%; transform:translateY(-50%); margin:0 3px 0 0; }
+.planta.com-rotulos .mk.rot-cima::after { top:auto; bottom:100%; margin:0 0 2px; }
+.planta.sem-icones .mk { display:none; }

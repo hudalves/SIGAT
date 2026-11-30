@@ -41,7 +41,7 @@ python manage.py test
 | US03 Consulta e busca | `/equipamentos/` (busca por patrimônio, nome/modelo, categoria) |
 | Planta 2D interativa | `/planta/` — arraste ambientes e equipamentos (Modo edição), clique para ver detalhes, busca e filtro por categoria; mover um item para outro ambiente atualiza a localização |
 | US08 Histórico de manutenção | ficha do equipamento → "Registrar manutenção"; histórico na própria ficha |
-| US09 Movimentação | ficha → "Mover de ambiente"; também ao arrastar na planta ou trocar o ambiente na edição |
+| US09 Movimentação | arrastar o equipamento na planta (pede confirmação) ou trocar o ambiente na edição; "Enviar para o estoque" leva o item para a Sala de TI e "Retirar do estoque" pergunta para qual ambiente ele vai |
 | US10 Exportar CSV | botão "Exportar CSV" em `/equipamentos/` (respeita busca, categoria e inativos); abre direto no Excel |
 | US04 Editar / inativar | `/equipamentos/<id>/editar/`, `/equipamentos/<id>/inativar/` |
 
@@ -60,9 +60,9 @@ Todas as telas exigem login (`/login/`). **Não há cadastro público:** as cont
 
 | Perfil | O que pode |
 |---|---|
-| Administrador | Tudo: cadastrar, editar, mover, registrar manutenção, atender chamados, **excluir**, gerenciar usuários e a imagem da planta |
-| Técnico | Cadastrar e editar equipamentos, ambientes e categorias, mover, registrar manutenção, atender chamados e **ver o histórico de manutenção e a ação executada** |
-| Usuário | Ver a planta, os equipamentos e o histórico de movimentação, exportar CSV e **solicitar manutenção** (abrir chamado). **Não vê** o histórico de manutenção nem a ação executada |
+| Administrador | Tudo: o que o técnico faz, mais **excluir ambientes e categorias**, gerenciar usuários e trocar a imagem da planta |
+| Técnico | Mexer na planta (Modo edição), cadastrar/editar/**excluir equipamentos**, criar e editar ambientes e categorias, mover, mandar para o estoque, exportar CSV, atender chamados e **ver o histórico de manutenção, de movimentação e a ação executada** |
+| Usuário | Só **visualiza** a planta e os equipamentos e **abre chamados**; acompanha apenas os chamados que ele mesmo abriu ("Meus chamados"). Não vê o histórico, a ação executada, ambientes, categorias nem o CSV |
 
 O primeiro administrador é criado com `python manage.py createsuperuser`. Depois, ele cria os demais usuários,
 altera perfis e desativa contas em **Usuários**.
@@ -86,13 +86,23 @@ lista todas, e o administrador pode excluir as personalizadas que nenhum equipam
 
 ## Planta com imagem real
 
-O administrador envia a planta do local (PNG, JPG ou WebP, até 8 MB) em **Planta → Imagem de fundo**. O quadro assume a
+O administrador envia a planta do local (PNG, JPG, WebP, até 8 MB; o exemplo do cartório é um desenho vetorial SVG instalado pelo comando abaixo) em **Planta → Imagem de fundo**. O quadro assume a
 proporção da imagem e, no **Modo edição**, ambientes e equipamentos são arrastados para cima dela. A imagem fica na pasta
 `media/` e só é entregue a usuários logados.
 
 ## Planta de exemplo do cartório (demonstração)
 
 ```
-python manage.py seed_cartorio_demo
+python manage.py seed_cartorio_demo --imagem
 ```
-Rodar de novo também reposiciona os itens de exemplo. Carrega 15 ambientes, 25 equipamentos e 3 chamados fictícios sobre a planta de exemplo (idempotente).
+A opção `--imagem` instala o desenho da planta (paredes, pisos, portas, balcões de atendimento, mesas, cadeiras e computadores)
+como imagem de fundo. Os ambientes ficam como zonas clicáveis sobre o desenho e cada categoria de equipamento tem seu ícone
+(escolhido ao criar a categoria). A Sala de TI é o ambiente de estoque. Rodar de novo também reposiciona os itens de exemplo.
+
+O desenho é gerado por `tools/gen_planta.py` (paredes, guichês, mesas, cadeiras, impressoras, pilar e portas em coordenadas da planta).
+Para ajustar o desenho e instalar de novo:
+```
+python tools/gen_planta.py inventario/static/inventario/demo/planta_cartorio.svg
+python manage.py collectstatic --noinput
+python manage.py seed_cartorio_demo --imagem
+``` Carrega 15 ambientes, 25 equipamentos e 3 chamados fictícios sobre a planta de exemplo (idempotente).

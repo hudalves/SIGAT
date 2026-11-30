@@ -6,17 +6,17 @@
   <h2>Personalizadas</h2>
   {% if personalizadas %}
   <div class="tabela-scroll"><table>
-    <tr><th>Nome</th><th>Cor na planta</th>{% if pode_excluir %}<th></th>{% endif %}</tr>
+    <tr><th>Nome</th><th>Cor na planta</th><th></th></tr>
     {% for c in personalizadas %}
     <tr>
-      <td>{{ c.nome }}</td>
+      <td><span class="ic-mini" style="background:{{ c.cor }}">{{ c.icone_svg }}</span> {{ c.nome }}</td>
       <td><span class="amostra" style="background:{{ c.cor }}"></span> {{ c.cor }}</td>
-      {% if pode_excluir %}<td><a href="{% url 'inventario:categoria_excluir' c.pk %}">Excluir</a></td>{% endif %}
+      <td><a href="{% url 'inventario:categoria_editar' c.pk %}">Editar</a>{% if pode_excluir_estrutura %} · <a href="{% url 'inventario:categoria_excluir' c.pk %}">Excluir</a>{% endif %}</td>
     </tr>
     {% endfor %}
   </table></div>
   {% else %}<p class="vazio">Nenhuma categoria personalizada ainda.</p>{% endif %}
   <h2 style="margin-top:1.2rem">Padrão do sistema</h2>
-  <p>{% for valor, rotulo in padrao %}<span class="badge">{{ rotulo }}</span> {% endfor %}</p>
+  <p class="padrao-lista">{% for valor, rotulo, svg in padrao_icones %}<span class="badge"><span class="ic-mini">{{ svg }}</span>{{ rotulo }}</span> {% endfor %}</p>
 </div>
 {% endblock %}

@@ -31,6 +31,7 @@ urlpatterns = [
     # categorias
     path("categorias/", views.CategoriaListView.as_view(), name="categoria_lista"),
     path("categorias/nova/", views.CategoriaCreateView.as_view(), name="categoria_nova"),
+    path("categorias/<int:pk>/editar/", views.CategoriaUpdateView.as_view(), name="categoria_editar"),
     path("categorias/<int:pk>/excluir/", views.CategoriaExcluirView.as_view(), name="categoria_excluir"),
     # equipamentos
     path("equipamentos/", views.EquipamentoListView.as_view(), name="equipamento_lista"),
@@ -41,6 +42,7 @@ urlpatterns = [
     path("equipamentos/<int:pk>/manutencao/nova/", views.ManutencaoCreateView.as_view(), name="manutencao_nova"),
     path("equipamentos/<int:pk>/mover/", views.EquipamentoMoverView.as_view(), name="equipamento_mover"),
     path("equipamentos/<int:pk>/estoque/", views.EquipamentoEstoqueView.as_view(), name="equipamento_estoque"),
+    path("equipamentos/<int:pk>/retirar-estoque/", views.EquipamentoRetirarEstoqueView.as_view(), name="equipamento_retirar_estoque"),
     path("equipamentos/<int:pk>/inativar/", views.EquipamentoInativarView.as_view(), name="equipamento_inativar"),
     path("equipamentos/<int:pk>/excluir/", views.EquipamentoExcluirView.as_view(), name="equipamento_excluir"),
     path("equipamentos/<int:pk>/chamado/novo/", views.ChamadoCreateView.as_view(), name="chamado_novo"),

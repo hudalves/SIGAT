@@ -484,9 +484,17 @@ class PerfisTests(BaseTestCase):  # administrador e usuário comum
 
     def test_usuario_comum_pode_ver(self):
         self.entrar_como(Perfil.Papel.USUARIO)
-        for nome, args in (("planta", []), ("equipamento_lista", []), ("equipamento_detalhe", [self.eq.pk]), ("equipamento_csv", []),
-                           ("chamado_lista", []), ("categoria_lista", []), ("ambiente_lista", [])):
+        for nome, args in (("planta", []), ("equipamento_lista", []), ("equipamento_detalhe", [self.eq.pk]), ("chamado_lista", [])):
             self.assertEqual(self.client.get(reverse(f"inventario:{nome}", args=args)).status_code, 200, nome)
+
+    def test_usuario_comum_nao_acessa_gestao(self):  # ambientes, categorias e exportação são do técnico e do administrador
+        self.entrar_como(Perfil.Papel.USUARIO)
+        for nome in ("ambiente_lista", "categoria_lista", "equipamento_csv"):
+            self.assertEqual(self.client.get(reverse(f"inventario:{nome}")).status_code, 403, nome)
+        menu = self.client.get(reverse("inventario:planta")).content.decode()
+        for destino in ('href="/ambientes/"', 'href="/categorias/"', 'href="/usuarios/"'):
+            self.assertNotIn(destino, menu)
+        self.assertIn("Meus chamados", menu)
 
     def test_usuario_comum_nao_edita_nem_exclui_nem_administra(self):
         self.entrar_como(Perfil.Papel.USUARIO)
@@ -1207,10 +1215,15 @@ class TecnicoTests(BaseTestCase):  # técnico: cadastra, edita e atende, mas nã
 
     def test_tecnico_nao_exclui_nem_administra(self):
         cat = CategoriaPersonalizada.objects.create(nome="Projetor")
-        for nome, args in (("equipamento_excluir", [self.eq.pk]), ("ambiente_excluir", [self.amb.pk]),
+        for nome, args in (("ambiente_excluir", [self.amb.pk]),
                            ("categoria_excluir", [cat.pk]), ("usuarios", []), ("usuario_novo", []), ("planta_fundo", [])):
             self.assertEqual(self.client.get(reverse(f"inventario:{nome}", args=args)).status_code, 403, nome)
         self.assertTrue(Equipamento.objects.filter(pk=self.eq.pk).exists())
+
+    def test_tecnico_exclui_equipamento(self):
+        resp = self.client.post(reverse("inventario:equipamento_excluir", args=[self.eq.pk]))
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(Equipamento.objects.filter(pk=self.eq.pk).exists())
 
     def test_tecnico_cria_categoria_e_usa_o_campo_outro(self):
         self.client.post(reverse("inventario:categoria_nova"), {"nome": "Projetor", "cor": "#ff8800"})
@@ -1240,11 +1253,11 @@ class TecnicoTests(BaseTestCase):  # técnico: cadastra, edita e atende, mas nã
         self.assertContains(ficha, "Troca do display XPTO")
         self.assertContains(ficha, "Ação executada")
 
-    def test_menu_do_tecnico_nao_tem_usuarios_e_a_ficha_nao_tem_excluir(self):
+    def test_menu_do_tecnico_nao_tem_usuarios_e_a_ficha_tem_excluir(self):
         planta = self.client.get(reverse("inventario:planta"))
         self.assertNotContains(planta, ">Usuários<")
         self.assertContains(planta, "Técnico")
-        self.assertNotContains(self.client.get(self.eq.get_absolute_url()), "Excluir")
+        self.assertContains(self.client.get(self.eq.get_absolute_url()), "Excluir")
 
     def test_admin_pode_criar_e_promover_tecnico(self):
         self.client.force_login(self.admin)
@@ -1280,7 +1293,8 @@ class SigiloDaManutencaoTests(BaseTestCase):  # usuário comum não vê o histó
             self.assertNotContains(resp, texto)
 
     def test_usuario_comum_ve_o_proprio_chamado_mas_nao_a_resolucao(self):
-        self.entrar_como(Perfil.Papel.USUARIO)
+        comum = self.entrar_como(Perfil.Papel.USUARIO)
+        Chamado.objects.filter(pk=self.chamado.pk).update(aberto_por=comum)
         resp = self.client.get(self.chamado.get_absolute_url())
         self.assertContains(resp, "Equipamento não liga")
         self.assertContains(resp, "Concluído")
@@ -1294,11 +1308,18 @@ class SigiloDaManutencaoTests(BaseTestCase):  # usuário comum não vê o histó
             self.assertContains(ficha, self.ACAO)
             self.assertContains(self.client.get(self.chamado.get_absolute_url()), self.RESOLUCAO)
 
-    def test_usuario_comum_continua_vendo_a_movimentacao_e_os_chamados(self):
-        self.entrar_como(Perfil.Papel.USUARIO)
+    def test_usuario_comum_nao_ve_historico_de_movimentacao_nem_chamados_de_outros(self):
+        comum = self.entrar_como(Perfil.Papel.USUARIO)
         ficha = self.client.get(self.eq.get_absolute_url())
-        self.assertContains(ficha, "Histórico de movimentação")
-        self.assertContains(ficha, "Equipamento não liga")
+        self.assertNotContains(ficha, "Histórico de movimentação")
+        self.assertNotContains(ficha, "Equipamento não liga")  # chamado aberto por outra pessoa
+        self.assertEqual(self.client.get(self.chamado.get_absolute_url()).status_code, 404)
+        lista = self.client.get(reverse("inventario:chamado_lista"))
+        self.assertNotContains(lista, "Equipamento não liga")
+        meu = Chamado.objects.create(equipamento=self.eq, descricao="Meu problema", aberto_por=comum)
+        self.assertContains(self.client.get(reverse("inventario:chamado_lista")), "Meu problema")
+        self.assertContains(self.client.get(self.eq.get_absolute_url()), "Meu problema")
+        self.assertEqual(self.client.get(meu.get_absolute_url()).status_code, 200)
 
     def test_a_acao_executada_nao_aparece_em_nenhuma_outra_tela_do_usuario_comum(self):
         self.entrar_como(Perfil.Papel.USUARIO)
@@ -1337,9 +1358,33 @@ class SeedCartorioDemoTests(TestCase):
         call_command("seed_cartorio_demo", stdout=StringIO())
         call_command("seed_cartorio_demo", stdout=StringIO())
         self.assertEqual(Ambiente.objects.count(), 15)
-        self.assertEqual(Equipamento.objects.count(), 25)
+        self.assertEqual(Equipamento.objects.count(), 27)  # as 3 impressoras da mesa do Firmas foram acrescentadas
         self.assertEqual(Chamado.objects.count(), 3)
         self.assertEqual(Equipamento.objects.get(patrimonio="DEMO-104").status, "manutencao")
+
+    def test_icones_de_exemplo_nao_se_sobrepoem_e_ficam_dentro_da_planta(self):
+        from inventario.dados_exemplo import EQUIPAMENTOS, PLANTA_LARGURA, PLANTA_ALTURA
+        pontos = [(e[0], e[6], e[7]) for e in EQUIPAMENTOS]
+        for pat, x, y in pontos:
+            self.assertTrue(0 < x < PLANTA_LARGURA and 0 < y < PLANTA_ALTURA, pat)
+        for i, (p1, x1, y1) in enumerate(pontos):
+            for p2, x2, y2 in pontos[i + 1:]:
+                self.assertGreaterEqual(((x1 - x2) ** 2 + (y1 - y2) ** 2) ** .5, 15, f"{p1} e {p2} se sobrepõem na planta")
+
+    def test_pagina_da_planta_tem_a_chave_para_esconder_os_icones(self):
+        from django.contrib.auth.models import User
+        User.objects.create_superuser("chefe", "c@c.com", "senha12345")
+        self.client.login(username="chefe", password="senha12345")
+        html = self.client.get(reverse("inventario:planta")).content.decode()
+        self.assertIn('id="icones" checked', html)  # ligada por padrão
+        self.assertIn('id="rotulos"', html)
+
+    def test_planta_vetorial_tem_o_que_o_cartorio_tem(self):
+        from pathlib import Path
+        svg = (Path(__file__).parent / "static/inventario/demo/planta_cartorio.svg").read_text(encoding="utf-8")
+        for marca in ('id="paredes"', 'id="guiches"', 'id="mobilia"', 'id="portas"'):
+            self.assertIn(marca, svg)
+        self.assertEqual(svg.count("<line") >= 20, True)
 
 
 class EstoqueEFiltroTests(BaseTestCase):
@@ -1374,11 +1419,23 @@ class EstoqueEFiltroTests(BaseTestCase):
         self.eq.refresh_from_db()
         self.assertEqual((self.eq.status, self.eq.ambiente), ("em_uso", self.sala))
 
-    def test_retirar_do_estoque_mantem_na_sala_de_ti(self):
+    def test_retirar_do_estoque_pede_o_ambiente_de_destino(self):
         self.eq.mudar_status("estoque", "t", None)
-        self.client.post(reverse("inventario:equipamento_estoque", args=[self.eq.pk]), {"acao": "uso"})
+        url = reverse("inventario:equipamento_retirar_estoque", args=[self.eq.pk])
+        form = self.client.get(url).context["form"]
+        self.assertNotIn(self.ti, form.fields["destino"].queryset)  # o estoque não é destino
+        self.assertEqual(self.client.post(url, {"observacao": "x"}).status_code, 200)  # sem destino: volta com erro
         self.eq.refresh_from_db()
-        self.assertEqual((self.eq.status, self.eq.ambiente), ("em_uso", self.ti))
+        self.assertEqual(self.eq.status, "estoque")
+        self.client.post(url, {"destino": self.sala.pk, "observacao": "Para o balcão"})
+        self.eq.refresh_from_db()
+        self.assertEqual((self.eq.status, self.eq.ambiente), ("em_uso", self.sala))
+        mov = self.eq.movimentacoes.first()
+        self.assertEqual((mov.origem, mov.destino, mov.status_novo), (self.ti, self.sala, "em_uso"))
+
+    def test_retirar_do_estoque_so_para_equipamento_em_estoque(self):
+        resp = self.client.get(reverse("inventario:equipamento_retirar_estoque", args=[self.eq.pk]))
+        self.assertEqual(resp.status_code, 302)
 
     def test_usuario_comum_nao_envia_para_estoque(self):
         criar_usuario("comum")
@@ -1394,3 +1451,34 @@ class EstoqueEFiltroTests(BaseTestCase):
         self.assertEqual(pats({"status": "inativo"}), {"ES02"})
         self.assertEqual(pats({"status": "todos"}), {"ES01", "ES02"})
         self.assertEqual(pats({"inativos": "1"}), {"ES01", "ES02"})
+
+
+class IconesDeCategoriaTests(BaseTestCase):
+    def test_cria_categoria_com_icone_e_ele_vai_para_a_planta(self):
+        self.client.post(reverse("inventario:categoria_nova"), {"nome": "Projetor", "cor": "#ff8800", "icone": "projetor"})
+        self.assertEqual(CategoriaPersonalizada.objects.get(valor="projetor").icone, "projetor")
+        amb = criar_ambiente("Sala P")
+        novo_equipamento(amb, patrimonio="PJ1", categoria="projetor")
+        dados = self.client.get(reverse("inventario:planta")).context["dados"]
+        self.assertEqual(dados["icone_categoria"]["projetor"], "projetor")
+        self.assertIn("projetor", dados["icones"])
+        self.assertEqual(dados["equipamentos"][0]["categoria_icone"], "projetor")
+
+    def test_sem_icone_usa_a_caixa_e_icone_invalido_e_recusado(self):
+        self.client.post(reverse("inventario:categoria_nova"), {"nome": "Sem icone", "cor": "#112233"})
+        self.assertEqual(CategoriaPersonalizada.objects.get(nome="Sem icone").icone, "caixa")
+        resp = self.client.post(reverse("inventario:categoria_nova"), {"nome": "Ruim", "cor": "#112233", "icone": "<script>"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(CategoriaPersonalizada.objects.filter(nome="Ruim").exists())
+
+    def test_campo_outro_do_equipamento_tambem_escolhe_o_icone(self):
+        amb = criar_ambiente("Sala Q")
+        self.client.post(reverse("inventario:equipamento_novo"),
+                         dados_equipamento(amb, patrimonio="TF1", categoria="outro", categoria_outro="Telefone IP", categoria_icone="telefone"))
+        self.assertEqual(CategoriaPersonalizada.objects.get(nome="Telefone IP").icone, "telefone")
+
+    def test_editar_categoria_troca_o_icone(self):
+        cat = CategoriaPersonalizada.objects.create(nome="Algo")
+        self.client.post(reverse("inventario:categoria_editar", args=[cat.pk]), {"nome": "Algo", "cor": "#334455", "icone": "camera"})
+        cat.refresh_from_db()
+        self.assertEqual(cat.icone, "camera")

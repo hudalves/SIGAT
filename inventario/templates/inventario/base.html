@@ -18,9 +18,9 @@
   <nav class="menu" aria-label="Menu principal">{% with nome=request.resolver_match.url_name %}
     <a href="{% url 'inventario:planta' %}" class="{% if nome == 'planta' %}ativo{% endif %}"><i class="ico i-planta"></i>Planta</a>
     <a href="{% url 'inventario:equipamento_lista' %}" class="{% if 'equipamento' in nome or 'manutencao' in nome %}ativo{% endif %}"><i class="ico i-eq"></i>Equipamentos</a>
-    <a href="{% url 'inventario:ambiente_lista' %}" class="{% if 'ambiente' in nome %}ativo{% endif %}"><i class="ico i-amb"></i>Ambientes</a>
-    <a href="{% url 'inventario:chamado_lista' %}" class="{% if 'chamado' in nome %}ativo{% endif %}"><i class="ico i-cham"></i>Chamados</a>
-    <a href="{% url 'inventario:categoria_lista' %}" class="{% if 'categoria' in nome %}ativo{% endif %}"><i class="ico i-cat"></i>Categorias</a>
+    {% if pode_editar %}<a href="{% url 'inventario:ambiente_lista' %}" class="{% if 'ambiente' in nome %}ativo{% endif %}"><i class="ico i-amb"></i>Ambientes</a>{% endif %}
+    <a href="{% url 'inventario:chamado_lista' %}" class="{% if 'chamado' in nome %}ativo{% endif %}"><i class="ico i-cham"></i>{% if pode_editar %}Chamados{% else %}Meus chamados{% endif %}</a>
+    {% if pode_editar %}<a href="{% url 'inventario:categoria_lista' %}" class="{% if 'categoria' in nome %}ativo{% endif %}"><i class="ico i-cat"></i>Categorias</a>{% endif %}
     {% if e_admin %}<a href="{% url 'inventario:usuarios' %}" class="{% if 'usuario' in nome %}ativo{% endif %}"><i class="ico i-usr"></i>Usuários</a>{% endif %}
   {% endwith %}</nav>
   <div class="rodape-menu">

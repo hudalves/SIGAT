@@ -12,7 +12,8 @@ def permissoes(request):
         "papel": papel,
         "papel_label": dict(Perfil.Papel.choices).get(papel, ""),
         "pode_editar": e_editor(user),
-        "pode_excluir": e_admin(user),
+        "pode_excluir": e_editor(user),  # equipamentos: técnico e administrador
+        "pode_excluir_estrutura": e_admin(user),  # ambientes e categorias: só administrador
         "pode_ver_manutencao": pode_ver_manutencao(user),
         "e_admin": e_admin(user),
     }

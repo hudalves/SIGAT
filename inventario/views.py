@@ -17,11 +17,12 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 
 from .forms import (
     AmbienteForm, CategoriaPersonalizadaForm, ChamadoForm, ConcluirChamadoForm, EquipamentoForm,
-    ManutencaoForm, MovimentacaoForm, PlantaFundoForm, UsuarioCriarForm,
+    ManutencaoForm, MovimentacaoForm, PlantaFundoForm, RetirarEstoqueForm, UsuarioCriarForm,
 )
+from . import icones
 from .models import (
     Ambiente, CategoriaPersonalizada, Chamado, Equipamento, Movimentacao, Perfil, PlantaFundo,
-    catalogo_categorias,
+    catalogo_categorias, icones_das_categorias,
 )
 from .permissoes import (
     AdminRequeridoMixin, EditorRequeridoMixin, admin_requerido, e_editor, editor_requerido,
@@ -106,9 +107,9 @@ class SenhaView(PasswordChangeView):
         return super().form_valid(form)
 
 
-# ---------- exclusão (apenas administrador)
-class ExcluirView(AdminRequeridoMixin, View):
-    """Confirmação e exclusão de um registro. Só o administrador chega aqui."""
+# ---------- exclusão (equipamentos: técnico e administrador; ambientes e categorias: só administrador)
+class ExcluirView(EditorRequeridoMixin, View):
+    """Confirmação e exclusão de um registro."""
 
     model = None
     url_sucesso = None
@@ -154,7 +155,7 @@ class EquipamentoExcluirView(ExcluirView):
         return objeto.get_absolute_url()
 
 
-class AmbienteExcluirView(ExcluirView):
+class AmbienteExcluirView(AdminRequeridoMixin, ExcluirView):
     model = Ambiente
     url_sucesso = "inventario:ambiente_lista"
     aviso = "Só é possível excluir ambientes sem equipamentos e sem histórico de movimentação."
@@ -167,7 +168,7 @@ class AmbienteExcluirView(ExcluirView):
         return None
 
 
-class CategoriaExcluirView(ExcluirView):
+class CategoriaExcluirView(AdminRequeridoMixin, ExcluirView):
     model = CategoriaPersonalizada
     url_sucesso = "inventario:categoria_lista"
     aviso = "Só é possível excluir categorias que nenhum equipamento usa."
@@ -179,7 +180,7 @@ class CategoriaExcluirView(ExcluirView):
 
 
 # ---------- ambientes
-class AmbienteListView(ListView):
+class AmbienteListView(EditorRequeridoMixin, ListView):
     model = Ambiente
     template_name = "inventario/ambiente_lista.html"
     context_object_name = "ambientes"
@@ -210,7 +211,7 @@ class AmbienteUpdateView(EditorRequeridoMixin, UpdateView):
 
 
 # ---------- categorias personalizadas
-class CategoriaListView(ListView):
+class CategoriaListView(EditorRequeridoMixin, ListView):
     model = CategoriaPersonalizada
     template_name = "inventario/categoria_lista.html"
     context_object_name = "personalizadas"
@@ -218,6 +219,7 @@ class CategoriaListView(ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["padrao"] = Equipamento.Categoria.choices
+        ctx["padrao_icones"] = [(v, r, icones.svg(icones.ICONE_DAS_CATEGORIAS_PADRAO.get(v, icones.ICONE_PADRAO))) for v, r in Equipamento.Categoria.choices]
         return ctx
 
 
@@ -230,6 +232,18 @@ class CategoriaCreateView(EditorRequeridoMixin, CreateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Categoria criada. Ela já aparece ao cadastrar equipamentos.")
+        return super().form_valid(form)
+
+
+class CategoriaUpdateView(EditorRequeridoMixin, UpdateView):
+    model = CategoriaPersonalizada
+    form_class = CategoriaPersonalizadaForm
+    template_name = "inventario/form.html"
+    success_url = reverse_lazy("inventario:categoria_lista")
+    extra_context = {"titulo": "Editar categoria"}
+
+    def form_valid(self, form):
+        messages.success(self.request, "Categoria atualizada.")
         return super().form_valid(form)
 
 
@@ -258,6 +272,7 @@ class PlantaView(TemplateView):
             ambientes.append({"id": a.pk, "nome": a.nome, "tipo": a.get_tipo_display(), "tipo_valor": a.tipo, "x": x, "y": y, "w": w, "h": h, "chamados": 0})
 
         catalogo = {valor: (rotulo, cor) for valor, rotulo, cor in catalogo_categorias()}
+        mapa_icones = icones_das_categorias()
         ativos = (
             Equipamento.objects.exclude(status=Equipamento.Status.INATIVO)
             .annotate(chamados_ativos=Count(
@@ -279,6 +294,7 @@ class PlantaView(TemplateView):
                 "categoria": e.categoria,
                 "categoria_label": rotulo,
                 "categoria_cor": cor,
+                "categoria_icone": mapa_icones.get(e.categoria, icones.ICONE_PADRAO),
                 "status": e.status,
                 "status_label": e.get_status_display(),
                 "ambiente": e.ambiente_id,
@@ -310,6 +326,8 @@ class PlantaView(TemplateView):
             "ambientes": ambientes,
             "equipamentos": equipamentos,
             "categorias": [list(c) for c in catalogo_categorias()],
+            "icones": icones.tracos_json(),
+            "icone_categoria": mapa_icones,
             "pode_editar": e_editor(self.request.user),
             "fundo": self._fundo(),
             "urls": {
@@ -429,6 +447,8 @@ def planta_fundo_imagem(request):
     tipo = mimetypes.guess_type(fundo.imagem.name)[0] or "application/octet-stream"
     resposta = FileResponse(arquivo, content_type=tipo)
     resposta["Cache-Control"] = "private, max-age=3600"
+    resposta["X-Content-Type-Options"] = "nosniff"
+    resposta["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"  # SVG nunca executa script
     return resposta
 
 
@@ -491,8 +511,11 @@ class EquipamentoDetailView(DetailView):
         ctx["manutencoes"] = (
             self.object.manutencoes.select_related("usuario") if pode_ver_manutencao(self.request.user) else []
         )
-        ctx["movimentacoes"] = self.object.movimentacoes.select_related("origem", "destino", "usuario")
-        ctx["chamados"] = self.object.chamados.select_related("aberto_por")
+        ctx["movimentacoes"] = (
+            self.object.movimentacoes.select_related("origem", "destino", "usuario") if e_editor(self.request.user) else []
+        )
+        chamados = self.object.chamados.select_related("aberto_por")
+        ctx["chamados"] = chamados if e_editor(self.request.user) else chamados.filter(aberto_por=self.request.user)
         return ctx
 
 
@@ -595,22 +618,56 @@ class EquipamentoMoverView(EditorRequeridoMixin, View):
 
 
 class EquipamentoEstoqueView(EditorRequeridoMixin, View):
-    """Envia o equipamento para o estoque (vai para a Sala de TI) ou o devolve ao uso (continua lá até ser arrastado na planta)."""
+    """Envia o equipamento para o estoque: ele passa a "Em estoque" e vai para o ambiente do estoque (Sala de TI)."""
 
     def post(self, request, pk):
         equipamento = get_object_or_404(Equipamento, pk=pk)
         if equipamento.esta_inativo:
             messages.error(request, "Equipamento inativo não pode ser movimentado.")
-        elif request.POST.get("acao") == "uso":
-            equipamento.mudar_status(Equipamento.Status.EM_USO, "Retirado do estoque", request.user)
-            messages.success(request, f"{equipamento.patrimonio} agora está em uso. Arraste-o na planta para o ambiente onde ele vai ficar.")
         else:
             estoque = Ambiente.do_estoque()
             if estoque is None:
                 messages.error(request, "Defina qual ambiente é o do estoque (marque a opção na edição do ambiente, por exemplo a Sala de TI).")
-            else:
+            elif equipamento.status != Equipamento.Status.ESTOQUE:
                 equipamento.mudar_status(Equipamento.Status.ESTOQUE, "Enviado ao estoque", request.user)
                 messages.success(request, f"{equipamento.patrimonio} foi enviado ao estoque ({estoque}).")
+        return redirect(equipamento.get_absolute_url())
+
+
+class EquipamentoRetirarEstoqueView(EditorRequeridoMixin, View):
+    """Tira o equipamento do estoque escolhendo para qual ambiente ele vai (passa a "Em uso")."""
+
+    template_name = "inventario/form.html"
+
+    def _render(self, request, equipamento, form):
+        return render(request, self.template_name, {"form": form, "titulo": f"Retirar {equipamento.patrimonio} do estoque"})
+
+    def _equipamento(self, pk):
+        equipamento = get_object_or_404(Equipamento, pk=pk)
+        return equipamento
+
+    def get(self, request, pk):
+        equipamento = self._equipamento(pk)
+        if equipamento.status != Equipamento.Status.ESTOQUE:
+            messages.error(request, "Este equipamento não está em estoque.")
+            return redirect(equipamento.get_absolute_url())
+        return self._render(request, equipamento, RetirarEstoqueForm(equipamento=equipamento))
+
+    def post(self, request, pk):
+        equipamento = self._equipamento(pk)
+        if equipamento.status != Equipamento.Status.ESTOQUE:
+            messages.error(request, "Este equipamento não está em estoque.")
+            return redirect(equipamento.get_absolute_url())
+        form = RetirarEstoqueForm(request.POST, equipamento=equipamento)
+        if not form.is_valid():
+            return self._render(request, equipamento, form)
+        destino = form.cleaned_data["destino"]
+        observacao = form.cleaned_data["observacao"].strip() or "Retirado do estoque"
+        if destino.pk == equipamento.ambiente_id:
+            equipamento.mudar_status(Equipamento.Status.EM_USO, observacao, request.user)
+        else:
+            equipamento.mover_para(destino, observacao, novo_status=Equipamento.Status.EM_USO, usuario=request.user)
+        messages.success(request, f"{equipamento.patrimonio} saiu do estoque e foi para {destino}.")
         return redirect(equipamento.get_absolute_url())
 
 
@@ -639,6 +696,8 @@ class ChamadoListView(ListView):
 
     def get_queryset(self):
         qs = Chamado.objects.select_related("equipamento", "aberto_por", "responsavel")
+        if not e_editor(self.request.user):
+            qs = qs.filter(aberto_por=self.request.user)  # usuário comum só vê os chamados que abriu
         status = self.request.GET.get("status", "")
         if status == "ativos":
             qs = qs.filter(status__in=[Chamado.Status.ABERTO, Chamado.Status.EM_ATENDIMENTO])
@@ -679,6 +738,10 @@ class ChamadoDetailView(DetailView):
     model = Chamado
     template_name = "inventario/chamado_detalhe.html"
     context_object_name = "chamado"
+
+    def get_queryset(self):
+        qs = Chamado.objects.all()
+        return qs if e_editor(self.request.user) else qs.filter(aberto_por=self.request.user)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -738,6 +801,7 @@ def _celula_segura(valor):
     return "'" + texto if texto[:1] in ("=", "+", "-", "@", "\t", "\r") else texto
 
 
+@editor_requerido
 def exportar_csv(request):
     """US10 — exporta o inventário em CSV (abre direto no Excel), respeitando os filtros da lista."""
     resposta = HttpResponse(content_type="text/csv; charset=utf-8")

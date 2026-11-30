@@ -15,13 +15,13 @@
   var wrap = document.getElementById("planta-wrap");
   var cartao = document.getElementById("cartao-planta");
   var rotulosToggle = document.getElementById("rotulos");
+  var iconesToggle = document.getElementById("icones");
   var zoomMais = document.getElementById("zoom-mais");
   var zoomMenos = document.getElementById("zoom-menos");
   var zoomReset = document.getElementById("zoom-reset");
   var telaCheia = document.getElementById("tela-cheia");
   var zoom = 1;
-  var refToggle = document.getElementById("ref");
-  var refRotulo = document.getElementById("ref-rotulo");
+  var areasToggle = document.getElementById("areas");
   var calorToggle = document.getElementById("calor");
   var abas = document.querySelectorAll(".abas button");
   var aba = "amb";
@@ -35,19 +35,11 @@
   var selecionado = null; // {tipo: "eq" | "amb", id: n}
   var suprimirClick = false;
 
-  // Ícones das categorias (desenho simples, fácil de reconhecer). Categorias novas usam o ícone de caixa.
-  var ICONES = {
-    computador: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 7h6M12 17.5h.01"/>',
-    monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/>',
-    notebook: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/>',
-    impressora: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/>',
-    rede: '<rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M8.5 10.5a5 5 0 0 1 7 0M6 8a8.5 8.5 0 0 1 12 0"/>',
-    periferico: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v6"/>',
-    servidor: '<rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/>',
-    outro: '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>'
-  };
+  // Ícones das categorias: os desenhos e a ligação categoria -> ícone vêm do servidor.
   function icone(cat) {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONES[cat] || ICONES.outro) + "</svg>";
+    var chave = (dados.icone_categoria || {})[cat] || "caixa";
+    var tracos = (dados.icones || {})[chave] || (dados.icones || {}).caixa || "";
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + tracos + "</svg>";
   }
 
   function el(tag, cls, texto) {
@@ -214,6 +206,7 @@
     plan.innerHTML = "";
     AMB.forEach(function (a) {
       var sala = el("div", "sala tipo-" + a.tipo_valor);
+      if (a.w < 10 || a.h < 9) sala.classList.add("estreita");
       sala.dataset.id = a.id;
       sala.style.left = a.x + "%";
       sala.style.top = a.y + "%";
@@ -243,7 +236,66 @@
     if (!AMB.length) plan.appendChild(el("p", "vazio vazio-planta", "Cadastre ambientes para montar a planta."));
     aplicarFiltros();
     renderPainel();
+    evitarRotulosSobrepostos();
+    arrumarRotulosDosIcones();
   }
+
+  // O nome do ambiente fica no alto; se algum ícone estiver por cima dele, o nome desce para a base da sala.
+  function sobrepoe(r1, r2) { return r1.left < r2.right && r1.right > r2.left && r1.top < r2.bottom && r1.bottom > r2.top; }
+  function evitarRotulosSobrepostos() {
+    var salas = plan.querySelectorAll(".sala");
+    for (var i = 0; i < salas.length; i++) {
+      var sala = salas[i], nome = sala.querySelector(".nome");
+      if (!nome || sala.classList.contains("estreita")) continue;
+      sala.classList.remove("rot-baixo");
+      var mks = sala.querySelectorAll(".mk");
+      var bate = function () {
+        var r = nome.getBoundingClientRect();
+        for (var j = 0; j < mks.length; j++) if (sobrepoe(r, mks[j].getBoundingClientRect())) return true;
+        return false;
+      };
+      if (bate()) { sala.classList.add("rot-baixo"); if (bate()) sala.classList.remove("rot-baixo"); }
+    }
+  }
+  var _tRot = null;
+  function reavaliarRotulos() { clearTimeout(_tRot); _tRot = setTimeout(function () { evitarRotulosSobrepostos(); arrumarRotulosDosIcones(); }, 120); }
+
+  // Com "Patrimônios" ligado, o número aparece embaixo do ícone; se bater em outro ícone ou número, vai para o lado ou para cima.
+  function arrumarRotulosDosIcones() {
+    var mks = Array.prototype.slice.call(plan.querySelectorAll(".mk"));
+    mks.forEach(function (m) { m.classList.remove("rot-dir", "rot-esq", "rot-cima"); });
+    if (!plan.classList.contains("com-rotulos")) return;
+    var vis = mks.filter(function (m) { var r = m.getBoundingClientRect(); return r.width > 0 && getComputedStyle(m).visibility !== "hidden" && getComputedStyle(m).opacity !== "0"; });
+    var iconesR = vis.map(function (m) { return m.getBoundingClientRect(); });
+    var postos = [];
+    function bate(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
+    vis.forEach(function (m, i) {
+      var r = iconesR[i], w = (m.dataset.rot || "").length * 6.3 + 10, h = 15;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var opcoes = [
+        ["", { l: cx - w / 2, t: r.bottom + 2 }],
+        ["rot-dir", { l: r.right + 3, t: cy - h / 2 }],
+        ["rot-esq", { l: r.left - 3 - w, t: cy - h / 2 }],
+        ["rot-cima", { l: cx - w / 2, t: r.top - 2 - h }]
+      ];
+      var escolhida = opcoes[0];
+      for (var k = 0; k < opcoes.length; k++) {
+        var c = opcoes[k][1], caixa = { l: c.l, r: c.l + w, t: c.t, b: c.t + h }, livre = true;
+        for (var j = 0; j < iconesR.length && livre; j++) {
+          if (j !== i && bate(caixa, { l: iconesR[j].left, r: iconesR[j].right, t: iconesR[j].top, b: iconesR[j].bottom })) livre = false;
+        }
+        for (var q = 0; q < postos.length && livre; q++) if (bate(caixa, postos[q])) livre = false;
+        if (livre) { escolhida = opcoes[k]; break; }
+      }
+      var c2 = escolhida[1];
+      postos.push({ l: c2.l, r: c2.l + w, t: c2.t, b: c2.t + h });
+      if (escolhida[0]) m.classList.add(escolhida[0]);
+    });
+  }
+  window.addEventListener("resize", reavaliarRotulos);
+  window.addEventListener("load", reavaliarRotulos);
+  // o tamanho da planta muda com o zoom, com a proporção do desenho e com a tela cheia: refaz o cálculo sempre
+  if (window.ResizeObserver) new ResizeObserver(reavaliarRotulos).observe(plan);
 
   function aplicarFiltros() {
     var q = busca.value.trim().toLowerCase();
@@ -366,22 +418,31 @@
 
   busca.addEventListener("input", aplicarFiltros);
 
+  // "Ícones" desligado mostra só o desenho da planta (mesas, cadeiras, guichês), sem os equipamentos por cima.
+  function aplicarIcones() {
+    plan.classList.toggle("sem-icones", !!iconesToggle && !iconesToggle.checked);
+    arrumarRotulosDosIcones();
+  }
+  if (iconesToggle) iconesToggle.addEventListener("change", aplicarIcones);
+
   if (editToggle) {
     editToggle.addEventListener("change", function () {
       editando = editToggle.checked;
       plan.classList.toggle("editando", editando);
       dica.hidden = !editando;
+      if (editando && iconesToggle && !iconesToggle.checked) { iconesToggle.checked = true; aplicarIcones(); } // para editar é preciso ver os ícones
     });
   }
 
   rotulosToggle.addEventListener("change", function () {
     plan.classList.toggle("com-rotulos", rotulosToggle.checked);
+    arrumarRotulosDosIcones();
   });
 
   function aplicarZoom() {
     zoom = clamp(Math.round(zoom * 100) / 100, 1, 2.5);
     var disponivel = wrap.clientWidth - 20;
-    var altura = Math.max(640, window.innerHeight - wrap.getBoundingClientRect().top - 40);
+    var altura = Math.max(900, window.innerHeight - wrap.getBoundingClientRect().top - 40);
     var base = Math.min(disponivel, altura * proporcao);
     if (document.fullscreenElement) base = Math.min(disponivel, (window.innerHeight - 160) * proporcao);
     plan.style.width = Math.round(base * zoom) + "px";
@@ -398,7 +459,7 @@
     else if (cartao.requestFullscreen) { cartao.requestFullscreen(); }
   });
 
-  // A planta é desenhada a partir dos ambientes. A imagem enviada vira só uma referência opcional por baixo.
+  // Com a imagem da planta enviada, ela é o desenho de fundo e os ambientes viram áreas clicáveis por cima.
   function pronto() { aplicarZoom(); render(); legendaPlanta(); }
   function legendaPlanta() {
     var box = document.getElementById("legenda-planta");
@@ -409,18 +470,22 @@
     });
   }
   if (dados.fundo && dados.fundo.url) {
-    refRotulo.hidden = false;
+    plan.classList.add("com-fundo");
+    plan.style.backgroundImage = 'url("' + dados.fundo.url + '")';
     var imagem = new Image();
-    imagem.onload = function () { proporcaoRef = imagem.naturalWidth / imagem.naturalHeight; };
-    imagem.src = dados.fundo.url;
-    refToggle.addEventListener("change", function () {
-      plan.classList.toggle("com-fundo", refToggle.checked);
-      plan.style.backgroundImage = refToggle.checked ? 'url("' + dados.fundo.url + '")' : "";
-      proporcao = refToggle.checked && proporcaoRef ? proporcaoRef : 29 / 20;
-      plan.style.aspectRatio = refToggle.checked && proporcaoRef ? proporcaoRef : "29 / 20";
+    imagem.onload = function () {
+      if (imagem.naturalWidth && imagem.naturalHeight) {
+        proporcao = imagem.naturalWidth / imagem.naturalHeight;
+        plan.style.aspectRatio = imagem.naturalWidth + " / " + imagem.naturalHeight;
+      }
       aplicarZoom();
-    });
+      evitarRotulosSobrepostos();
+    };
+    imagem.src = dados.fundo.url;
+  } else if (areasToggle) {
+    areasToggle.closest("label").hidden = true; // sem imagem, os ambientes já são a própria planta
   }
+  areasToggle && areasToggle.addEventListener("change", function () { plan.classList.toggle("mostrar-areas", areasToggle.checked); });
   abas.forEach(function (b) { b.addEventListener("click", function () { aba = b.dataset.aba; renderPainel(); }); });
   calorToggle.addEventListener("change", render);
 

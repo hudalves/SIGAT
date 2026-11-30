@@ -2,7 +2,10 @@ from django.conf import settings
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.text import slugify
+
+from . import icones
 
 
 class Perfil(models.Model):
@@ -72,6 +75,7 @@ class CategoriaPersonalizada(models.Model):
     nome = models.CharField("nome", max_length=40, unique=True)
     valor = models.SlugField("identificador", max_length=40, unique=True, editable=False)
     cor = models.CharField("cor na planta", max_length=7, default="#6b7280")
+    icone = models.CharField("ícone", max_length=20, choices=icones.CHOICES, default=icones.ICONE_PADRAO)
 
     class Meta:
         ordering = ["nome"]
@@ -80,6 +84,10 @@ class CategoriaPersonalizada(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def icone_svg(self):
+        return icones.svg(self.icone)
 
     def save(self, *args, **kwargs):
         if not self.valor:
@@ -209,6 +217,13 @@ def catalogo_categorias():
     itens = [(v, rotulo, CORES_CATEGORIA.get(v, "#757575")) for v, rotulo in Equipamento.Categoria.choices]
     itens += [(c.valor, c.nome, c.cor) for c in CategoriaPersonalizada.objects.all()]
     return itens
+
+
+def icones_das_categorias():
+    """valor da categoria -> chave do ícone (padrão e personalizadas)."""
+    mapa = dict(icones.ICONE_DAS_CATEGORIAS_PADRAO)
+    mapa.update({c.valor: c.icone for c in CategoriaPersonalizada.objects.all()})
+    return mapa
 
 
 class Manutencao(models.Model):

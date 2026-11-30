@@ -14,13 +14,23 @@
 </div>
 <script>
 (function () {
-  // Ao escolher "Outro" na categoria, aparece a caixa para digitar o nome da nova categoria.
+  // Ao escolher "Outro" na categoria, aparecem a caixa do nome e a grade de ícones da nova categoria.
   var sel = document.getElementById("id_categoria"), box = document.getElementById("id_categoria_outro");
-  if (!sel || !box) return;
-  var linha = box.closest("p");
-  function mostrar() { linha.hidden = sel.value !== "outro"; }
-  sel.addEventListener("change", mostrar);
-  mostrar();
+  if (sel && box) {
+    var linhas = [box.closest("p")];
+    var ic = document.querySelector(".icone-picker");
+    if (ic) linhas.push(ic.closest("p"));
+    var mostrar = function () { linhas.forEach(function (l) { if (l) l.hidden = sel.value !== "outro"; }); };
+    sel.addEventListener("change", mostrar);
+    mostrar();
+  }
+  // A prévia do ícone usa a cor escolhida.
+  var cor = document.getElementById("id_cor"), picker = document.querySelector(".icone-picker");
+  if (cor && picker) {
+    var pintar = function () { picker.style.setProperty("--cor", cor.value); };
+    cor.addEventListener("input", pintar);
+    pintar();
+  }
 })();
 </script>
 {% endblock %}

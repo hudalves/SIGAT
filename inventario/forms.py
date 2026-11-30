@@ -2,7 +2,11 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
 from django.utils.text import slugify
+
+from . import icones
 
 from .models import (
     Ambiente, CategoriaPersonalizada, Chamado, Equipamento, Manutencao, Perfil, catalogo_categorias,
@@ -10,6 +14,24 @@ from .models import (
 )
 
 User = get_user_model()
+
+
+class IconePicker(forms.RadioSelect):
+    """Grade de ícones para escolher (em vez de uma lista de nomes)."""
+
+    def render(self, name, value, attrs=None, renderer=None):
+        atual = value or icones.ICONE_PADRAO
+        itens = []
+        for chave, (rotulo, _) in icones.ICONES.items():
+            marcado = " checked" if chave == atual else ""
+            itens.append(
+                f'<label class="ic-opt" title="{escape(rotulo)}"><input type="radio" name="{escape(name)}" value="{chave}"{marcado}>'
+                f'<span class="ic-box">{icones.svg(chave)}<em>{escape(rotulo)}</em></span></label>'
+            )
+        return mark_safe('<span class="icone-picker">' + "".join(itens) + "</span>")
+
+    def value_from_datadict(self, data, files, name):
+        return data.get(name)
 
 
 class UsuarioCriarForm(UserCreationForm):
@@ -72,9 +94,16 @@ class CategoriaPersonalizadaForm(forms.ModelForm):
 
     class Meta:
         model = CategoriaPersonalizada
-        fields = ["nome", "cor"]
-        widgets = {"cor": forms.TextInput(attrs={"type": "color"})}
-        help_texts = {"cor": "Cor do ícone na planta."}
+        fields = ["nome", "icone", "cor"]
+        widgets = {"cor": forms.TextInput(attrs={"type": "color"}), "icone": IconePicker}
+        help_texts = {"cor": "Cor do ícone na planta.", "icone": "Escolha o desenho que representa esta categoria na planta."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["icone"].required = False
+
+    def clean_icone(self):
+        return self.cleaned_data.get("icone") or icones.ICONE_PADRAO
 
     def clean_nome(self):
         nome = self.cleaned_data["nome"].strip()
@@ -101,8 +130,11 @@ class EquipamentoForm(forms.ModelForm):
         label="Qual categoria?", required=False, max_length=40,
         help_text="Digite o nome para criar uma categoria nova (ou usar uma que já existe).",
     )
+    categoria_icone = forms.ChoiceField(
+        label="Ícone da nova categoria", required=False, choices=icones.CHOICES, widget=IconePicker, initial=icones.ICONE_PADRAO,
+    )
     field_order = [
-        "patrimonio", "nome", "categoria", "categoria_outro", "fabricante", "modelo",
+        "patrimonio", "nome", "categoria", "categoria_outro", "categoria_icone", "fabricante", "modelo",
         "numero_serie", "status", "ambiente", "observacoes",
     ]
 
@@ -151,8 +183,9 @@ class EquipamentoForm(forms.ModelForm):
     def save(self, commit=True):
         if self._criar_categoria:
             nome, valor = self._criar_categoria
+            icone = self.cleaned_data.get("categoria_icone") or icones.ICONE_PADRAO
             CategoriaPersonalizada.objects.get_or_create(
-                valor=valor, defaults={"nome": nome, "cor": proxima_cor_categoria()}
+                valor=valor, defaults={"nome": nome, "cor": proxima_cor_categoria(), "icone": icone}
             )
         return super().save(commit)
 
@@ -262,3 +295,18 @@ class PlantaFundoForm(forms.Form):
         if not (png or jpg or webp):
             raise forms.ValidationError("O arquivo não parece ser uma imagem PNG, JPG ou WebP válida.")
         return arquivo
+
+
+class RetirarEstoqueForm(forms.Form):
+    """Tirar um equipamento do estoque: escolher para qual ambiente ele vai."""
+
+    destino = forms.ModelChoiceField(queryset=Ambiente.objects.all(), label="Vai para qual ambiente?", empty_label="Selecione…")
+    observacao = forms.CharField(label="Observação", required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def __init__(self, *args, equipamento, **kwargs):
+        super().__init__(*args, **kwargs)
+        estoque = Ambiente.do_estoque()
+        qs = Ambiente.objects.all()
+        if estoque:
+            qs = qs.exclude(pk=estoque.pk)  # o ambiente do estoque é justamente de onde ele está saindo
+        self.fields["destino"].queryset = qs

@@ -24,7 +24,8 @@
       <span id="contagem" class="status"></span><span id="planta-status" class="status"></span>
     </div>
     <div class="barra">
-      <label class="chave" id="ref-rotulo" hidden><input type="checkbox" id="ref"><span class="trilho"></span>Imagem de referência</label>
+      <label class="chave"><input type="checkbox" id="areas"><span class="trilho"></span>Contornos dos ambientes</label>
+      <label class="chave"><input type="checkbox" id="icones" checked><span class="trilho"></span>Ícones</label>
       <label class="chave"><input type="checkbox" id="rotulos"><span class="trilho"></span>Patrimônios</label>
       <label class="chave"><input type="checkbox" id="calor"><span class="trilho"></span>Mapa de chamados</label>
       {% if pode_editar %}<label class="chave"><input type="checkbox" id="modo-edicao"><span class="trilho"></span>Modo edição</label>{% endif %}
@@ -32,7 +33,7 @@
       <span style="margin-left:auto" class="grupo">
         <a class="btn sec" href="{% url 'inventario:ambiente_novo' %}">+ Ambiente</a>
         <a class="btn sec" href="{% url 'inventario:equipamento_novo' %}">+ Equipamento</a>
-        <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de referência</a>
+        <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de fundo</a>
       </span>
       {% endif %}
     </div>
