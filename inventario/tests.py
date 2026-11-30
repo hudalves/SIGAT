@@ -1239,6 +1239,20 @@ class TecnicoTests(BaseTestCase):  # técnico: cadastra, edita e atende, mas nã
         chamado.refresh_from_db()
         self.assertEqual((chamado.status, chamado.responsavel), (Chamado.Status.CONCLUIDO, self.tecnico))
 
+    def test_tecnico_nao_cria_nem_edita_ambientes(self):
+        for nome, args in (("ambiente_lista", []), ("ambiente_novo", []), ("ambiente_editar", [self.amb.pk])):
+            self.assertEqual(self.client.get(reverse(f"inventario:{nome}", args=args)).status_code, 403, nome)
+        antes = Ambiente.objects.count()
+        self.assertEqual(self.client.post(reverse("inventario:ambiente_novo"), {"nome": "X", "tipo": "setor", "descricao": ""}).status_code, 403)
+        self.assertEqual(Ambiente.objects.count(), antes)
+        api = self.client.post(reverse("inventario:planta_ambiente_pos", args=[self.amb.pk]),
+                               data=json.dumps({"x": 1, "y": 1, "largura": 20, "altura": 20}), content_type="application/json")
+        self.assertEqual(api.status_code, 403)
+        planta = self.client.get(reverse("inventario:planta"))
+        self.assertFalse(planta.context["dados"]["pode_editar_ambientes"])
+        self.assertNotContains(planta, "+ Ambiente")
+        self.assertNotContains(planta, 'href="/ambientes/"')
+
     def test_tecnico_mexe_na_planta(self):
         api = self.client.post(
             reverse("inventario:planta_equipamento_pos", args=[self.eq.pk]),

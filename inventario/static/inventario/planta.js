@@ -164,7 +164,7 @@
     });
 
     sala.addEventListener("pointerdown", function (ev) {
-      if (!editando) return;
+      if (!editando || !dados.pode_editar_ambientes) return; // só o administrador mexe nos ambientes
       var redimensionar = ev.target.classList.contains("resize");
       var r = plan.getBoundingClientRect();
       var ini = { x: ev.clientX, y: ev.clientY, ax: a.x, ay: a.y, aw: a.w, ah: a.h };
@@ -229,7 +229,7 @@
         mk.style.top = y + "%";
         sala.appendChild(mk);
       });
-      sala.appendChild(el("span", "resize"));
+      if (dados.pode_editar_ambientes) sala.appendChild(el("span", "resize"));
       ligarSala(sala, a);
       plan.appendChild(sala);
     });
@@ -350,7 +350,7 @@
       var am = ambPorId(selecionado.id);
       if (!am) { selecionado = null; renderPainel(); return; }
       painel.appendChild(el("h2", null, am.nome + " (" + am.tipo + ")" + (am.id === dados.estoque ? " · estoque" : "")));
-      if (dados.pode_editar) {
+      if (dados.pode_editar_ambientes) {
         var ed = el("a", "btn sec", "Editar ambiente");
         ed.href = dados.urls.ambiente_editar.replace("/0/", "/" + am.id + "/");
         ed.style.marginBottom = ".8rem";

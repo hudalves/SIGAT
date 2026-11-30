@@ -61,6 +61,15 @@ def admin_requerido(view):
     return interna
 
 
+def admin_requerido_json(view):
+    @wraps(view)
+    def interna(request, *args, **kwargs):
+        if not e_admin(request.user):
+            return JsonResponse({"erro": "sem permissão"}, status=403)
+        return view(request, *args, **kwargs)
+    return interna
+
+
 def editor_requerido_json(view):
     @wraps(view)
     def interna(request, *args, **kwargs):

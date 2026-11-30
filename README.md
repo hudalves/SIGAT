@@ -60,8 +60,8 @@ Todas as telas exigem login (`/login/`). **Não há cadastro público:** as cont
 
 | Perfil | O que pode |
 |---|---|
-| Administrador | Tudo: o que o técnico faz, mais **excluir ambientes e categorias**, gerenciar usuários e trocar a imagem da planta |
-| Técnico | Mexer na planta (Modo edição), cadastrar/editar/**excluir equipamentos**, criar e editar ambientes e categorias, mover, mandar para o estoque, exportar CSV, atender chamados e **ver o histórico de manutenção, de movimentação e a ação executada** |
+| Administrador | Tudo: o que o técnico faz, mais **criar, editar e excluir ambientes** (exclusivo do administrador), **excluir categorias**, gerenciar usuários e trocar a imagem da planta |
+| Técnico | Mexer na planta (Modo edição), cadastrar/editar/**excluir equipamentos**, criar e editar categorias, mover equipamentos na planta (não mexe nos ambientes), mandar para o estoque, exportar CSV, atender chamados e **ver o histórico de manutenção, de movimentação e a ação executada** |
 | Usuário | Só **visualiza** a planta e os equipamentos e **abre chamados**; acompanha apenas os chamados que ele mesmo abriu ("Meus chamados"). Não vê o histórico, a ação executada, ambientes, categorias nem o CSV |
 
 O primeiro administrador é criado com `python manage.py createsuperuser`. Depois, ele cria os demais usuários,

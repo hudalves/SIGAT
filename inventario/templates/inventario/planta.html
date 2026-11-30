@@ -31,14 +31,14 @@
       {% if pode_editar %}<label class="chave"><input type="checkbox" id="modo-edicao"><span class="trilho"></span>Modo edição</label>{% endif %}
       {% if pode_editar %}
       <span style="margin-left:auto" class="grupo">
-        <a class="btn sec" href="{% url 'inventario:ambiente_novo' %}">+ Ambiente</a>
+        {% if e_admin %}<a class="btn sec" href="{% url 'inventario:ambiente_novo' %}">+ Ambiente</a>{% endif %}
         <a class="btn sec" href="{% url 'inventario:equipamento_novo' %}">+ Equipamento</a>
         <a class="btn sec" href="{% url 'inventario:planta_fundo' %}">Imagem de fundo</a>
       </span>
       {% endif %}
     </div>
     <div class="camadas" id="legenda"><span class="rot">Camadas</span></div>
-    <p class="dica" id="dica-edicao" hidden>Modo edição: arraste um ambiente para mover, use o canto laranja para redimensionar e arraste um equipamento para posicioná-lo ou mudá-lo de ambiente.</p>
+    <p class="dica" id="dica-edicao" hidden>Modo edição: {% if e_admin %}arraste um ambiente para mover, use o canto laranja para redimensionar e {% endif %}arraste um equipamento para posicioná-lo ou mudá-lo de ambiente.</p>
     <div id="planta-wrap" class="planta-wrap"><div id="planta" class="planta"></div></div>
     <div class="legenda-planta" id="legenda-planta"></div>
     <p class="legenda-status"><span><i class="anel st-em_uso"></i>Em uso</span><span><i class="anel st-estoque"></i>Em estoque</span><span><i class="anel st-manutencao"></i>Em manutenção (pisca)</span><span><i class="selo-ex">2</i>Chamados abertos no ambiente</span><span>Passe o mouse num ícone para ver os dados; clique para abrir o painel.</span></p>

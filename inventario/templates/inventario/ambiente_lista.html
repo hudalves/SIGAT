@@ -2,12 +2,12 @@
 {% block title %}Ambientes{% endblock %}
 {% block content %}
 <div class="card">
-  <div class="cab"><h1>Ambientes</h1>{% if pode_editar %}<a class="btn" href="{% url 'inventario:ambiente_novo' %}">+ Novo ambiente</a>{% endif %}</div>
+  <div class="cab"><h1>Ambientes</h1>{% if e_admin %}<a class="btn" href="{% url 'inventario:ambiente_novo' %}">+ Novo ambiente</a>{% endif %}</div>
   {% if ambientes %}
   <div class="tabela-scroll"><table>
     <tr><th>Nome</th><th>Tipo</th><th>Descrição</th><th></th></tr>
     {% for a in ambientes %}
-    <tr><td>{{ a.nome }}</td><td>{{ a.get_tipo_display }}</td><td>{{ a.descricao|default:"—" }}</td><td>{% if pode_editar %}<a href="{% url 'inventario:ambiente_editar' a.pk %}">Editar</a>{% endif %}{% if pode_excluir_estrutura %} · <a href="{% url 'inventario:ambiente_excluir' a.pk %}">Excluir</a>{% endif %}</td></tr>
+    <tr><td>{{ a.nome }}</td><td>{{ a.get_tipo_display }}</td><td>{{ a.descricao|default:"—" }}</td><td>{% if e_admin %}<a href="{% url 'inventario:ambiente_editar' a.pk %}">Editar</a>{% endif %}{% if pode_excluir_estrutura %} · <a href="{% url 'inventario:ambiente_excluir' a.pk %}">Excluir</a>{% endif %}</td></tr>
     {% endfor %}
   </table></div>
   {% else %}<p class="vazio">Nenhum ambiente cadastrado ainda.</p>{% endif %}

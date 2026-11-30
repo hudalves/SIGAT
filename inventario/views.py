@@ -25,8 +25,8 @@ from .models import (
     catalogo_categorias, icones_das_categorias,
 )
 from .permissoes import (
-    AdminRequeridoMixin, EditorRequeridoMixin, admin_requerido, e_editor, editor_requerido,
-    editor_requerido_json, papel_do_usuario, pode_ver_manutencao,
+    AdminRequeridoMixin, EditorRequeridoMixin, admin_requerido, e_admin, e_editor, editor_requerido,
+    editor_requerido_json, admin_requerido_json, papel_do_usuario, pode_ver_manutencao,
 )
 
 User = get_user_model()
@@ -180,13 +180,13 @@ class CategoriaExcluirView(AdminRequeridoMixin, ExcluirView):
 
 
 # ---------- ambientes
-class AmbienteListView(EditorRequeridoMixin, ListView):
+class AmbienteListView(AdminRequeridoMixin, ListView):
     model = Ambiente
     template_name = "inventario/ambiente_lista.html"
     context_object_name = "ambientes"
 
 
-class AmbienteCreateView(EditorRequeridoMixin, CreateView):
+class AmbienteCreateView(AdminRequeridoMixin, CreateView):
     model = Ambiente
     form_class = AmbienteForm
     template_name = "inventario/form.html"
@@ -198,7 +198,7 @@ class AmbienteCreateView(EditorRequeridoMixin, CreateView):
         return super().form_valid(form)
 
 
-class AmbienteUpdateView(EditorRequeridoMixin, UpdateView):
+class AmbienteUpdateView(AdminRequeridoMixin, UpdateView):
     model = Ambiente
     form_class = AmbienteForm
     template_name = "inventario/form.html"
@@ -329,6 +329,7 @@ class PlantaView(TemplateView):
             "icones": icones.tracos_json(),
             "icone_categoria": mapa_icones,
             "pode_editar": e_editor(self.request.user),
+            "pode_editar_ambientes": e_admin(self.request.user),
             "fundo": self._fundo(),
             "urls": {
                 "ambiente": reverse("inventario:planta_ambiente_pos", args=[0]),
@@ -356,7 +357,7 @@ def _json_body(request):
 
 
 @require_POST
-@editor_requerido_json
+@admin_requerido_json
 def planta_ambiente_posicao(request, pk):
     """Salva posição e tamanho do ambiente na planta (em %)."""
     ambiente = get_object_or_404(Ambiente, pk=pk)
